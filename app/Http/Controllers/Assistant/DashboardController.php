@@ -25,12 +25,11 @@ public function index()
 
     // ===== BASIC COUNTS =====
     $groupsCount = $groupIds->count();
-
-$studentsCount = Student::whereHas('groups', function($q) use ($teacher) {
-    $q->where('teacher_id', $teacher->id);
-})
-->distinct('id')
-->count();
+    $studentsCount = Student::whereHas('groups', function($q) use ($teacher) {
+        $q->where('teacher_id', $teacher->id);
+    })
+    ->distinct('id')
+    ->count();
 
     $contentsCount = Content::whereIn('group_id', $groupIds)->count();
 
@@ -66,7 +65,8 @@ $studentsCount = Student::whereHas('groups', function($q) use ($teacher) {
     // ===== RECENT GRADES =====
     $recentGrades = Grade::whereIn('group_id', $groupIds)
         ->with([
-            'student.user:id,name',     // ← eager loading محسن
+            'student.user:id,name',
+            'content:id,title'     // ← eager loading محسن
         ])
         ->latest()
         ->take(5)
@@ -76,7 +76,7 @@ $studentsCount = Student::whereHas('groups', function($q) use ($teacher) {
     $recentPayments = Payment::whereIn('group_id', $groupIds)
         ->with([
             'student.user:id,name',
-            'subscription:id,price',    
+            'subscription:id,price',
         ])
         ->latest()
         ->take(5)

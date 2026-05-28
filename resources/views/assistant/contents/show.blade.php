@@ -16,7 +16,7 @@
 
             <div class="d-flex flex-wrap gap-3 mb-4">
                 <span class="badge bg-primary">{{ ucfirst($content->type->value) }}</span>
-                <span class="badge bg-secondary">By {{ $content->uploadedBy->user->name ?? 'N/A' }}</span>
+                <span class="badge bg-secondary">By {{ $content->uploadedBy->name ?? 'N/A' }}</span>
                 @if($content->hasDeadline())
                     <span class="badge {{ $content->isExpired() ? 'bg-danger' : 'bg-success' }}">
                         {{ $content->isExpired() ? 'Expired' : 'Active' }}

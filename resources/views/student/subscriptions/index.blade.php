@@ -58,7 +58,7 @@
                 </div>
             </div>
 
-            <!-- Active Plans -->
+            <!-- Active Plans --->
             <div class="col-md-4">
                 <div class="card stat-card shadow border-0 h-100">
                     <div class="card-body">
@@ -91,101 +91,103 @@
         @else
             <div class="row g-4">
                 @foreach($preparedSubscriptions as $sub)
-                    <div class="col-md-6 col-lg-4">
-                        <div
-                            class="card shadow border-0 h-100 subscription-card border-start border-4 border-{{ $sub->border_color }} rounded-3 overflow-hidden">
-                            <div class="card-body p-4">
+                                        <div class="col-md-6 col-lg-4">
+                                            <div
+                                                class="card shadow border-0 h-100 subscription-card border-start border-4 border-{{ $sub->border_color }} rounded-3 overflow-hidden">
+                                                <div class="card-body p-4">
 
-                                <!-- Header -->
-                                <div class="d-flex justify-content-between align-items-start mb-4">
-                                    <div>
-                                        <h5 class="fw-bold mb-1">{{ $sub->group_name }}</h5>
-                                        <div class="small text-muted">
-                                            <i class="bi bi-calendar-range me-1"></i>
-                                            {{ $sub->start_date }} → {{ $sub->end_date }}
+                                                    <!-- Header -->
+                                                    <div class="d-flex justify-content-between align-items-start mb-4">
+                                                        <div>
+                                                            <h5 class="fw-bold mb-1">{{ $sub->group_name }}</h5>
+                                                            <div class="small text-muted">
+                                                                <i class="bi bi-calendar-range me-1"></i>
+                                                                {{ $sub->start_date }} → {{ $sub->end_date }}
+                                                            </div>
+                                                        </div>
+
+                                                        <span class="badge bg-{{ $sub->badge_color }} px-3 py-2 d-flex align-items-center gap-1">
+                                                            @if($sub->is_active)
+                                                                <i class="bi bi-check-circle-fill"></i> Active
+                                                            @else
+                                                                <i class="bi bi-x-circle-fill"></i> Inactive
+                                                            @endif
+
+                                                        </span>
+                                                    </div>
+
+                                                    <!-- Progress & Expiry -->
+                                                    <div class="mb-4">
+                                                        <div class="d-flex justify-content-between mb-1 small">
+                                                            <span class="text-muted">Progress</span>
+                                                            <span class="fw-bold text-{{ $sub->remaining > 0 ? 'danger' : 'success' }}">
+                                                                {{ round($sub->progress) }}% Paid
+                                                            </span>
+                                                        </div>
+                                                        <div class="progress mb-2" style="height: 10px; border-radius: 5px;">
+                                                            <div class="progress-bar bg-{{ $sub->border_color }}" style="width: {{ $sub->progress }}%"
+                                                                role="progressbar" aria-valuenow="{{ $sub->progress }}" aria-valuemin="0"
+                                                                aria-valuemax="100"></div>
+                                                        </div>
+
+                                                        <div class="d-flex justify-content-between small">
+                                                            <span class="text-muted">Remaining: <strong>{{ number_format($sub->remaining, 2) }}
+                                                                    EGP</strong></span>
+                                                            <span
+                                                                class="{{ $sub->days_left <= 7 && $sub->days_left > 0 ? 'text-danger fw-bold' : 'text-muted' }}">
+                                                                {{ $sub->days_left > 0 ? $sub->days_left . ' days left' : 'Ended' }}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Payments Toggle -->
+                                                    <button
+                                                        class="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-between"
+                                                        type="button" data-bs-toggle="collapse" data-bs-target="#payments-{{ $sub->id }}">
+                                                        <span>
+                                                            <i class="bi bi-receipt me-2"></i>
+                                                            Payment History ({{ $sub->payments->count() }})
+                                                        </span>
+                                                        <i class="bi bi-chevron-down"></i>
+                                                    </button>
+
+                                                    <!-- Payments Content -->
+                                                    <div class="collapse mt-3" id="payments-{{ $sub->id }}">
+                                                        @if($sub->payments->isNotEmpty())
+                                                            <div class="table-responsive">
+                                                                <table class="table table-sm table-hover mb-0">
+                                                                    <thead class="table-light">
+                                                                        <tr>
+                                                                            <th>Date</th>
+                                                                            <th>Amount</th>
+                                                                            <th>Status</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        @foreach($sub->payments->sortByDesc('payment_date') as $payment)
+                                                                            <tr>
+                                                                                <td>{{ $payment->payment_date?->format('d M Y') }}</td>
+                                                                                <td class="fw-bold">{{ number_format($payment->amount, 2) }} EGP</td>
+                                                                                <td>
+                                                                                    <span class="badge bg-{{ $payment->status->color() }} px-3">
+                                                                                        {{ $payment->status->label() }}
+                                                                                    </span>
+                                                                                </td>
+                                                                            </tr>
+                                                                        @endforeach
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                        @else
+                                                            <div class="text-center py-4 text-muted">
+                                                                <i class="bi bi-receipt-cut-off fs-3 mb-2 d-block"></i>
+                                                                No payments yet for this plan
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <span class="badge bg-{{ $sub->badge_color }} px-3 py-2 d-flex align-items-center gap-1">
-                                        @if($sub->is_active)
-                                            <i class="bi bi-check-circle-fill"></i> Active
-                                        @else
-                                            <i class="bi bi-x-circle-fill"></i> Inactive
-                                        @endif
-                                    </span>
-                                </div>
-
-                                <!-- Progress & Expiry -->
-                                <div class="mb-4">
-                                    <div class="d-flex justify-content-between mb-1 small">
-                                        <span class="text-muted">Progress</span>
-                                        <span class="fw-bold text-{{ $sub->remaining > 0 ? 'danger' : 'success' }}">
-                                            {{ round($sub->progress) }}% Paid
-                                        </span>
-                                    </div>
-                                    <div class="progress mb-2" style="height: 10px; border-radius: 5px;">
-                                        <div class="progress-bar bg-{{ $sub->border_color }}" style="width: {{ $sub->progress }}%"
-                                            role="progressbar" aria-valuenow="{{ $sub->progress }}" aria-valuemin="0"
-                                            aria-valuemax="100"></div>
-                                    </div>
-
-                                    <div class="d-flex justify-content-between small">
-                                        <span class="text-muted">Remaining: <strong>{{ number_format($sub->remaining, 2) }}
-                                                EGP</strong></span>
-                                        <span
-                                            class="{{ $sub->days_left <= 7 && $sub->days_left > 0 ? 'text-danger fw-bold' : 'text-muted' }}">
-                                            {{ $sub->days_left > 0 ? $sub->days_left . ' days left' : 'Ended' }}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <!-- Payments Toggle -->
-                                <button
-                                    class="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-between"
-                                    type="button" data-bs-toggle="collapse" data-bs-target="#payments-{{ $sub->id }}">
-                                    <span>
-                                        <i class="bi bi-receipt me-2"></i>
-                                        Payment History ({{ $sub->payments->count() }})
-                                    </span>
-                                    <i class="bi bi-chevron-down"></i>
-                                </button>
-
-                                <!-- Payments Content -->
-                                <div class="collapse mt-3" id="payments-{{ $sub->id }}">
-                                    @if($sub->payments->isNotEmpty())
-                                        <div class="table-responsive">
-                                            <table class="table table-sm table-hover mb-0">
-                                                <thead class="table-light">
-                                                    <tr>
-                                                        <th>Date</th>
-                                                        <th>Amount</th>
-                                                        <th>Status</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    @foreach($sub->payments->sortByDesc('payment_date') as $payment)
-                                                        <tr>
-                                                            <td>{{ $payment->payment_date?->format('d M Y') }}</td>
-                                                            <td class="fw-bold">{{ number_format($payment->amount, 2) }} EGP</td>
-                                                            <td>
-                                                                <span class="badge bg-{{ $payment->status->color() }} px-3">
-                                                                    {{ $payment->status->label() }}
-                                                                </span>
-                                                            </td>
-                                                        </tr>
-                                                    @endforeach
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    @else
-                                        <div class="text-center py-4 text-muted">
-                                            <i class="bi bi-receipt-cut-off fs-3 mb-2 d-block"></i>
-                                            No payments yet for this plan
-                                        </div>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 @endforeach
             </div>
         @endif

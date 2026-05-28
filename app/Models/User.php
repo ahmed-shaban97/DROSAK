@@ -8,10 +8,11 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
-
+use Illuminate\Database\Eloquent\SoftDeletes;
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, LogsActivity;
+
+    use HasFactory, Notifiable, LogsActivity,SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -64,8 +65,7 @@ class User extends Authenticatable
         return $this->hasOne(Admin::class);
     }
 
-    public function teacher()
-    {
+    public function teacher(){
         return $this->hasOne(Teacher::class);
     }
 

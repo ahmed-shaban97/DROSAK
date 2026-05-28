@@ -36,7 +36,7 @@
                                 <label class="col-sm-2 col-form-label">Teacher</label>
                                 <div class="col-sm-10">
                                     <input type="text" class="form-control"
-                                        value="{{ auth()->user()->assistant->teacher->user->name }}" disabled>
+                                        value="{{ $teacherName ?? Auth::user()->name }}" disabled>
                                 </div>
                             </div>
 

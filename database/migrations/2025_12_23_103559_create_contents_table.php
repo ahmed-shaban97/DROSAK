@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('title');
             $table->string('file_path');
             $table->timestamp('deadline')->nullable();
-            $table->foreignId('uploaded_by')->nullable()->constrained('assistants')->nullOnDelete();
+            $table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
         });
     }
@@ -29,5 +29,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('contents');
+
     }
 };

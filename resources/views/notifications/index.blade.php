@@ -207,8 +207,19 @@
                             <h3 class="notification-title">{{ $notification->title }}</h3>
 
                             <div class="notification-meta">
+
                                 <span>{{ $notification->created_at->diffForHumans() }}</span>
 
+                                {{-- زرار الـ action (View Group / Open Content / etc.) --}}
+                                @if($notification->action_url)
+                                    <a href="{{ $notification->action_url }}"
+                                        class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1">
+                                        <i class="bi bi-box-arrow-up-right"></i>
+                                        <span>{{ $notification->action_text }}</span>
+                                    </a>
+                                @endif
+
+                                {{-- زرار Mark as read --}}
                                 @if(!$notification->is_read)
                                     <form action="{{ route('notifications.markRead', $notification->id) }}" method="POST"
                                         style="margin:0;">
@@ -219,6 +230,7 @@
                                         </button>
                                     </form>
                                 @endif
+
                             </div>
                         </div>
 

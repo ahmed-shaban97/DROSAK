@@ -22,10 +22,10 @@ protected $fillable = [
 
 protected $casts = [
 'type' => ContentTypeEnum::class,
-'deadline' => 'datetime', // مهم عشان نقدر نستخدم format() و مقارنة الوقت
+'deadline' => 'datetime',
 ];
 
-// ==== Helpers للديدلاين ====
+// ==== Helpers for deadline ====
 public function hasDeadline(): bool
 {
 return !is_null($this->deadline);
@@ -49,7 +49,7 @@ return $this->hasMany(AssignmentSubmission::class);
 
 public function uploadedBy()
 {
-return $this->belongsTo(Assistant::class, 'uploaded_by');
+return $this->belongsTo(User::class, 'uploaded_by');
 }
 
 public function grades()
@@ -72,7 +72,7 @@ return LogOptions::defaults()
 'title',
 'file_path',
 'uploaded_by',
-'deadline', 
+'deadline',
 ])
 ->logOnlyDirty()
 ->dontSubmitEmptyLogs()

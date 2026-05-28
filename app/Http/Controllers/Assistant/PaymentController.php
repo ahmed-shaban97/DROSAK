@@ -2,21 +2,30 @@
 
 namespace App\Http\Controllers\Assistant;
 
-use App\Models\Payment;
-use App\Models\Subscription;
-use Illuminate\Http\Request;
+use App\Enums\NotificationTypeEnum;
 use App\Enums\PaymentStatusEnum;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Auth;
+use App\Models\Payment;
+use App\Models\Subscription;
+use App\Services\NotificationService;
+use App\Traits\HasTeacherContext;
+use Illuminate\Http\Request;
 
 class PaymentController extends Controller
 {
-    // Display a list of payments
+    use HasTeacherContext;
+
+    public function __construct(
+        protected NotificationService $notificationService
+    ) {}
+
     public function index()
     {
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
 
-        $payments = $assistant->payments()
+        $payments = Payment::whereHas('group', function ($q) use ($teacherId) {
+            $q->where('teacher_id', $teacherId);
+        })
             ->with([
                 'student.user:id,name',
                 'subscription.group:id,name',
@@ -28,14 +37,14 @@ class PaymentController extends Controller
         return view('assistant.payments.index', compact('payments'));
     }
 
-    // Show details of a specific payment
     public function show(Payment $payment)
     {
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
 
-        if (!$assistant->groups()->where('id', $payment->group_id)->exists()) {
-            abort(403, 'This payment does not belong to your teacher groups.');
-        }
+        abort_unless(
+            $payment->group->teacher_id == $teacherId,
+            403
+        );
 
         $payment->load([
             'student.user',
@@ -46,19 +55,18 @@ class PaymentController extends Controller
         return view('assistant.payments.show', compact('payment'));
     }
 
-    // Show the form to create a payment for a subscription
     public function create(Subscription $subscription)
     {
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
 
-        if (!$assistant->groups()->where('id', $subscription->group_id)->exists()) {
-            abort(403, 'This subscription does not belong to your teacher groups.');
-        }
+        abort_unless(
+            $subscription->group->teacher_id == $teacherId,
+            403
+        );
 
         return view('assistant.payments.create', compact('subscription'));
     }
 
-    // Store a new payment
     public function store(Request $request)
     {
         $request->validate([
@@ -69,12 +77,14 @@ class PaymentController extends Controller
             'receipt_path'    => 'nullable|string|max:1000',
         ]);
 
-        $subscription = Subscription::findOrFail($request->subscription_id);
-        $assistant = Auth::user()->assistant;
+        $subscription = Subscription::with('group.teacher.assistants.user')->findOrFail($request->subscription_id);
 
-        if (!$assistant->groups()->where('id', $subscription->group_id)->exists()) {
-            abort(403, 'You are not allowed to add payments to this group.');
-        }
+        $teacherId = $this->getTeacherId();
+
+        abort_unless(
+            $subscription->group->teacher_id == $teacherId,
+            403
+        );
 
         $payment = Payment::create([
             'subscription_id' => $subscription->id,
@@ -86,6 +96,38 @@ class PaymentController extends Controller
             'notes'           => $request->notes,
             'receipt_path'    => $request->receipt_path,
         ]);
+
+        $teacher    = $subscription->group->teacher;
+        $assistants = $teacher->assistants->map(fn($a) => $a->user)->filter();
+
+        $paymentMessage = "A payment of {$payment->amount} EGP has been recorded for {$subscription->group->name}.";
+
+        // إشعار للطالب
+        $this->notificationService->send(
+            $subscription->student->user,
+            NotificationTypeEnum::payment,
+            'Payment Received',
+            $paymentMessage,
+            $payment
+        );
+
+        // إشعار للمدرس
+        $this->notificationService->send(
+            $teacher->user,
+            NotificationTypeEnum::payment,
+            'New Payment Recorded',
+            $paymentMessage,
+            $payment
+        );
+
+        // إشعار للأسيستانتس
+        $this->notificationService->send(
+            $assistants,
+            NotificationTypeEnum::payment,
+            'New Payment Recorded',
+            $paymentMessage,
+            $payment
+        );
 
         return redirect()
             ->route('assistant.payments.show', $payment)

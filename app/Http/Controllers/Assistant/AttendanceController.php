@@ -1,7 +1,5 @@
 <?php
-
 namespace App\Http\Controllers\Assistant;
-
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\Group;
@@ -10,15 +8,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Services\NotificationService;
 use App\Enums\NotificationTypeEnum;
+use App\Traits\HasTeacherContext;
 
 class AttendanceController extends Controller
 {
+    use HasTeacherContext;
     // Show attendance form
     public function create(Group $group)
     {
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
         $date = now()->toDateString();
-
+        if ($group->teacher_id !== $teacherId) {
+            abort(403);
+        }
         // Load students with their user info
         $group->load('students.user');
 
@@ -33,9 +35,11 @@ class AttendanceController extends Controller
     // Store or update attendance
     public function store(Request $request, Group $group)
     {
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
         $date = now()->toDateString();
-
+        if ($group->teacher_id !== $teacherId) {
+            abort(403);
+        }
         $notificationService = new NotificationService();
 
         foreach ($request->attendances as $student_id => $status) {
@@ -47,7 +51,7 @@ class AttendanceController extends Controller
                 ],
                 [
                     'status'      => (int) $status,
-                    'recorded_by' => $assistant->id,
+                    'recorded_by' => $teacherId,
                 ]
             );
 
@@ -73,9 +77,9 @@ class AttendanceController extends Controller
     // Edit attendance
     public function edit(Group $group, Attendance $attendance)
     {
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
 
-        if ($attendance->group->teacher_id !== $assistant->teacher_id) {
+        if ($attendance->group->teacher_id !== $teacherId) {
             abort(403);
         }
 
@@ -85,9 +89,9 @@ class AttendanceController extends Controller
     // Update attendance
     public function update(Request $request, Group $group, Attendance $attendance)
     {
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
 
-        if ($attendance->group->teacher_id !== $assistant->teacher_id) {
+        if ($attendance->group->teacher_id !== $teacherId) {
             abort(403);
         }
 
@@ -97,7 +101,7 @@ class AttendanceController extends Controller
 
         $attendance->update([
             'status'      => (int)$request->status,
-            'recorded_by' => $assistant->id
+            'recorded_by' => $teacherId,
         ]);
 
         // Send notification to student

@@ -2,116 +2,181 @@
 
 namespace App\Http\Controllers\Assistant;
 
+use App\Enums\NotificationTypeEnum;
 use App\Models\Group;
 use App\Models\Schedule;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Auth;
+use App\Traits\HasTeacherContext;
 use Carbon\Carbon;
 
 class ScheduleController extends Controller
 {
+    use HasTeacherContext;
+
+    public function __construct(
+        protected NotificationService $notificationService
+    ) {}
+
     public function index(Group $group)
     {
+        $teacherId = $this->getTeacherId();
+
+        abort_unless($group->teacher_id == $teacherId, 403);
+
         $schedules = $group->schedules;
+
         return view('assistant.groups.schedules.index', compact('group', 'schedules'));
     }
 
     public function create(Group $group)
     {
-        $assistant = Auth::user()->assistant;
-        $groups = Group::where('teacher_id', $assistant->teacher_id)->get();
+        $teacherId = $this->getTeacherId();
+
+        abort_unless($group->teacher_id == $teacherId, 403);
+
+        $groups = Group::where('teacher_id', $teacherId)->get();
 
         return view('assistant.groups.schedules.create', compact('group', 'groups'));
     }
 
-
     public function store(Request $request, Group $group)
     {
+        $teacherId = $this->getTeacherId();
+
+        abort_unless($group->teacher_id == $teacherId, 403);
+
         $request->validate([
-            'day' => 'required|string',
+            'day'      => 'required|string',
             'start_at' => 'required',
-            'end_at' => 'required|after:start_at',
+            'end_at'   => 'required|after:start_at',
         ]);
 
-        $group->schedules()->create([
-            'day' => $request->day,
+        $schedule = $group->schedules()->create([
+            'day'      => $request->day,
             'start_at' => $request->start_at,
-            'end_at' => $request->end_at,
+            'end_at'   => $request->end_at,
         ]);
+
+        $students = $group->studentUsers()->filter();
+
+        $this->notificationService->send(
+            $students,
+            NotificationTypeEnum::schedule,
+            'New Schedule Added',
+            "A new session has been added to {$group->name} on {$schedule->day} from {$schedule->start_at->format('H:i')} to {$schedule->end_at->format('H:i')}.",
+            $schedule
+        );
 
         return redirect()
-            ->route('assistant.groups.index', $group->id)
+            ->route('assistant.groups.index')
             ->with('success', 'Schedule added successfully');
     }
 
     public function edit(Group $group, Schedule $schedule)
     {
+        $teacherId = $this->getTeacherId();
+
+        abort_unless($group->teacher_id == $teacherId, 403);
+
         return view('assistant.groups.schedules.edit', compact('group', 'schedule'));
     }
 
     public function update(Request $request, Group $group, Schedule $schedule)
     {
+        $teacherId = $this->getTeacherId();
+
+        abort_unless($group->teacher_id == $teacherId, 403);
+
         $request->validate([
-            'day' => 'required|string',
+            'day'      => 'required|string',
             'start_at' => 'required',
-            'end_at' => 'required|after:start_at',
+            'end_at'   => 'required|after:start_at',
         ]);
 
         $schedule->update([
-            'day' => $request->day,
+            'day'      => $request->day,
             'start_at' => $request->start_at,
-            'end_at' => $request->end_at,
+            'end_at'   => $request->end_at,
         ]);
+
+        $students = $group->studentUsers()->filter();
+
+        $this->notificationService->send(
+            $students,
+            NotificationTypeEnum::schedule,
+            'Schedule Updated',
+            "The schedule for {$group->name} has been updated: {$schedule->day} from {$schedule->start_at->format('H:i')} to {$schedule->end_at->format('H:i')}.",
+            $schedule
+        );
 
         return redirect()
             ->route('assistant.groups.schedules.index', $group->id)
             ->with('success', 'Schedule updated successfully');
     }
 
-public function destroy(Group $group, Schedule $schedule)
-{
-    $schedule->delete();
+    public function destroy(Group $group, Schedule $schedule)
+    {
+        $teacherId = $this->getTeacherId();
 
-    return redirect()->back()
-        ->with('success', 'Schedule deleted successfully');
-}
+        abort_unless($group->teacher_id == $teacherId, 403);
 
-public function allSchedules()
-{
-    $assistant = Auth::user()->assistant;
+        $students = $group->studentUsers()->filter();
 
-    $weekOrder = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        $this->notificationService->send(
+            $students,
+            NotificationTypeEnum::schedule,
+            'Schedule Removed',
+            "A session on {$schedule->day} has been removed from {$group->name}.",
+            $schedule
+        );
 
-    $schedules = Schedule::with('group')
-        ->whereHas('group', function ($q) use ($assistant) {
-            $q->where('teacher_id', $assistant->teacher_id);
-        })
-        ->get()
-        ->sortBy(function ($schedule) use ($weekOrder) {
-            return array_search($schedule->day, $weekOrder);
-        });
+        $schedule->delete();
 
-    return view('assistant.groups.schedules.all', compact('schedules'));
-}
+        return back()->with('success', 'Schedule deleted successfully');
+    }
 
+    public function allSchedules()
+    {
+        $teacherId = $this->getTeacherId();
 
-public function todaysSchedules()
-{
-    $assistant = Auth::user()->assistant;
+        $weekOrder = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
-    $today = Carbon::now()->format('l');
+        $schedules = Schedule::whereHas('group', function ($q) use ($teacherId) {
+                $q->where('teacher_id', $teacherId);
+            })
+            ->get()
+            ->sortBy(fn($s) => array_search($s->day, $weekOrder));
 
-    $groups = Group::with(['schedules' => function($q) use ($today) {
-        $q->where('day', $today);
-    }])
-    ->where('teacher_id', $assistant->teacher_id)
-    ->get()
-    ->filter(function($group) {
-        return $group->schedules->count() > 0;
-    });
+        $activeGroups = Schedule::whereHas('group', fn($q) => $q->where('teacher_id', $teacherId))
+            ->distinct('group_id')
+            ->count('group_id');
 
-    return view('assistant.groups.schedules.today', compact('groups', 'today'));
-}
+        $differentDays = Schedule::whereHas('group', fn($q) => $q->where('teacher_id', $teacherId))
+            ->distinct('day')
+            ->count('day');
 
+        return view('assistant.groups.schedules.all', compact(
+            'schedules',
+            'activeGroups',
+            'differentDays'
+        ));
+    }
+
+    public function todaysSchedules()
+    {
+        $teacherId = $this->getTeacherId();
+
+        $today = Carbon::now()->format('l');
+
+        $groups = Group::with(['schedules' => function ($q) use ($today) {
+                $q->where('day', $today);
+            }])
+            ->where('teacher_id', $teacherId)
+            ->get()
+            ->filter(fn($g) => $g->schedules->isNotEmpty());
+
+        return view('assistant.groups.schedules.today', compact('groups', 'today'));
+    }
 }

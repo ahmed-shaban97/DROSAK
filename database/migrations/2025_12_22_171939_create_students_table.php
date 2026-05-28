@@ -15,7 +15,9 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete();
             $table->foreignId('parent_id')->nullable()->constrained('parents')->nullOnDelete();
+            $table->softDeletes();
             $table->timestamps();
+            $table->index('parent_id');
         });
     }
 
@@ -24,6 +26,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+
         Schema::dropIfExists('students');
     }
 };

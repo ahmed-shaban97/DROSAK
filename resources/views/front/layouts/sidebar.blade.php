@@ -22,9 +22,7 @@ $prefix = $role . '.';
             </a>
         </li>
 
-        @if ($role === 'assistant')
-            <!-- Assistant Specific -->
-
+        @if ($role === 'assistant' || $role === 'teacher')
             <li class="nav-heading">Management</li>
 
             <!-- Groups -->
@@ -93,7 +91,6 @@ $prefix = $role . '.';
                             <span>Attach Existing Student</span>
                         </a>
                     </li>
-
                     <li>
                         <a href="{{ route('assistant.parents.create') }}">
                             <i class="bi bi-circle"></i><span>New Parent</span>
@@ -120,8 +117,7 @@ $prefix = $role . '.';
 
             <!-- Subscriptions -->
             <li class="nav-item">
-                <a class="nav-link collapsed" data-bs-target="#subscriptions-nav" data-bs-toggle="collapse"
-                    href="#">
+                <a class="nav-link collapsed" data-bs-target="#subscriptions-nav" data-bs-toggle="collapse" href="#">
                     <i class="bi bi-journal-check"></i>
                     <span>Subscriptions</span>
                     <i class="bi bi-chevron-down ms-auto"></i>
@@ -155,7 +151,49 @@ $prefix = $role . '.';
                     </li>
                 </ul>
             </li>
-            <!-- Activity Logs -->
+
+
+        @endif
+
+        @if ($role === 'student')
+            <li class="nav-heading">My Learning</li>
+
+            <li class="nav-item">
+                <a class="nav-link" href="{{ route('student.groups.index') }}">
+                    <i class="bi bi-people-fill"></i>
+                    <span>My Groups</span>
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" href="{{ route('student.subscriptions.index') }}">
+                    <i class="bi bi-journal-check"></i>
+                    <span>My Subscriptions</span>
+                </a>
+            </li>
+        @endif
+
+        @if ($role === 'teacher')
+            <li class="nav-item">
+                <a class="nav-link collapsed" data-bs-target="#assistants-nav" data-bs-toggle="collapse" href="#">
+                    <i class="bi bi-person-badge-fill"></i>
+                    <span>Assistants</span>
+                    <i class="bi bi-chevron-down ms-auto"></i>
+                </a>
+                <ul id="assistants-nav" class="nav-content collapse" data-bs-parent="#sidebar-nav">
+                    <li>
+                        <a href="{{ route('teacher.assistants.index') }}">
+                            <i class="bi bi-circle"></i><span>All Assistants</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('teacher.assistants.create') }}">
+                            <i class="bi bi-circle"></i><span>New Assistant</span>
+                        </a>
+                    </li>
+                </ul>
+            </li>
+
             <li class="nav-item">
                 <a class="nav-link" href="{{ route('activity-logs.index') }}">
                     <i class="bi bi-activity"></i>
@@ -164,59 +202,33 @@ $prefix = $role . '.';
             </li>
         @endif
 
-@if ($role === 'student')
-    <!-- Student Specific -->
+<!-- Notifications -->
+<li class="nav-item">
+    <a class="nav-link collapsed d-flex align-items-center" href="{{ route('notifications.index') }}">
 
-    <li class="nav-heading">My Learning</li>
+        <i class="bi bi-bell"></i>
 
-    <!-- My Groups -->
-    <li class="nav-item">
-        <a class="nav-link" href="{{ route('student.groups.index') }}">
-            <i class="bi bi-people-fill"></i>
-            <span>My Groups</span>
-        </a>
-    </li>
+        <span>Notifications</span>
 
-    <!-- Subscriptions & Payments -->
-    <li class="nav-item">
-        <a class="nav-link" href="{{ route('student.subscriptions.index') }}">
-            <i class="bi bi-journal-check"></i>
-            <span>My Subscriptions</span>
-        </a>
-    </li>
-@endif
-@if ($role === 'teacher')
-    <!-- Teacher Specific -->
-    <li class="nav-heading">Management</li>
-
-    <!-- Assistants -->
-    <li class="nav-item">
-        <a class="nav-link collapsed" data-bs-target="#assistants-nav" data-bs-toggle="collapse" href="#">
-            <i class="bi bi-person-badge-fill"></i>
-            <span>Assistants</span>
-            <i class="bi bi-chevron-down ms-auto"></i>
-        </a>
-        <ul id="assistants-nav" class="nav-content collapse" data-bs-parent="#sidebar-nav">
-            <li>
-                <a href="{{ route('teacher.assistants.index') }}">
-                    <i class="bi bi-circle"></i><span>All Assistants</span>
-                </a>
-            </li>
-            <li>
-                <a href="{{ route('teacher.assistants.create') }}">
-                    <i class="bi bi-circle"></i><span>New Assistant</span>
-                </a>
-            </li>
-        </ul>
-                    <!-- Activity Logs -->
-                    <li class="nav-item">
-                        <a class="nav-link" href="{{ route('activity-logs.index') }}">
-                            <i class="bi bi-activity"></i>
-                            <span>Activity Logs</span>
-                        </a>
-                    </li>
-    </li>
-@endif
+        @if(auth()->user()->unreadNotifications->count() > 0)
+            <span class="badge bg-danger rounded-pill ms-auto">
+                {{ auth()->user()->unreadNotifications->count() }}
+            </span>
+        @endif
+    </a>
+</li>
+        <!-- Logout -->
+<li class="nav-item px-3 pb-3">
+    <hr class="border-secondary opacity-25">
+    <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit"
+            class="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Logout</span>
+        </button>
+    </form>
+</li>
 
 
     </ul>

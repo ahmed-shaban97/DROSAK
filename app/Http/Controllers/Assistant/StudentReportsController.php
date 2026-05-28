@@ -6,28 +6,20 @@ use App\Models\Grade;
 use App\Models\Student;
 use App\Models\Attendance;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use App\Traits\HasTeacherContext;
 
 class StudentReportsController extends Controller
 {
-    /**
-     * عرض تقرير حضور طالب معين
-     * (يظهر فقط الحضور في الجروبات اللي تخص المدرس بتاع الـ assistant)
-     */
+    use HasTeacherContext;
+
     public function attendance(Student $student)
     {
-        $assistant = Auth::user()->assistant;
-
-        // حماية: التأكد إن الـ assistant مرتبط بمدرس
-        if (!$assistant || !$assistant->teacher_id) {
-            abort(403, 'You are not associated with any teacher.');
-        }
+        $teacherId = $this->getTeacherId();
 
         $attendances = Attendance::with('group')
             ->where('student_id', $student->id)
-            ->whereHas('group', function ($q) use ($assistant) {
-                $q->where('teacher_id', $assistant->teacher_id);
+            ->whereHas('group', function ($q) use ($teacherId) {
+                $q->where('teacher_id', $teacherId);
             })
             ->orderBy('date', 'desc')
             ->get();
@@ -35,21 +27,16 @@ class StudentReportsController extends Controller
         return view('assistant.students.attendance', compact('student', 'attendances'));
     }
 
-
     public function grades(Student $student)
     {
-        $assistant = Auth::user()->assistant;
-
-        if (!$assistant || !$assistant->teacher_id) {
-            abort(403, 'You are not associated with any teacher.');
-        }
+        $teacherId = $this->getTeacherId();
 
         $grades = Grade::with(['content', 'group'])
             ->where('student_id', $student->id)
-            ->whereHas('group', function ($q) use ($assistant) {
-                $q->where('teacher_id', $assistant->teacher_id);
+            ->whereHas('group', function ($q) use ($teacherId) {
+                $q->where('teacher_id', $teacherId);
             })
-            ->orderByDesc('created_at') 
+            ->orderByDesc('created_at')
             ->get();
 
         return view('assistant.students.grades', compact('student', 'grades'));

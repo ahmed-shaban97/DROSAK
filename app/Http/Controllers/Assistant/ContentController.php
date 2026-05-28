@@ -2,56 +2,67 @@
 
 namespace App\Http\Controllers\Assistant;
 
-use App\Http\Controllers\Controller;
-use App\Models\Group;
-use App\Models\Content;
 use App\Enums\ContentTypeEnum;
 use App\Enums\NotificationTypeEnum;
+use App\Http\Controllers\Controller;
+use App\Models\Content;
+use App\Models\Group;
 use App\Services\NotificationService;
+use App\Traits\HasTeacherContext;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
 
 class ContentController extends Controller
 {
+    use HasTeacherContext;
+
     public function __construct(
         protected NotificationService $notificationService
     ) {}
 
-    // Show all groups of the assistant's teacher
+    // Groups index
     public function groupsIndex()
     {
-        $assistant = Auth::user()->assistant;
-        $teacherId = $assistant->teacher->id;
+        $teacher = $this->getTeacher();
 
         $groups = Group::with('teacher', 'students.user')
-            ->where('teacher_id', $teacherId)
+            ->where('teacher_id', $teacher->id)
             ->get();
 
         return view('assistant.contents.groups_index', compact('groups'));
     }
 
-    // Show contents of a group
+    // Contents list
     public function index(Group $group)
     {
+        $this->authorizeGroup($group);
+
         $contents = $group->contents()
-            ->with('uploadedBy.user')
+            ->with('uploadedBy')
             ->latest()
             ->get();
 
         return view('assistant.contents.index', compact('group', 'contents'));
     }
 
-    // Create content form
+    // Create form
     public function create(Group $group)
     {
+        $this->authorizeGroup($group);
+
         $types = ContentTypeEnum::cases();
+
         return view('assistant.contents.create', compact('group', 'types'));
     }
 
-    // Store new content
+    // Store
     public function store(Request $request, Group $group)
     {
+        $this->authorizeGroup($group);
+
+        $teacher = $this->getTeacher();
+
         $request->validate([
             'title'     => 'required|string|max:255',
             'type'      => 'required|in:Lesson,Assignment,Exam',
@@ -66,26 +77,24 @@ class ContentController extends Controller
         $deadline = in_array($request->type, ['Assignment', 'Exam'])
             ? $request->deadline
             : null;
-
         $content = $group->contents()->create([
             'title'       => $request->title,
             'type'        => $request->type,
             'file_path'   => $request->file_path,
             'deadline'    => $deadline,
-            'uploaded_by' => Auth::user()->assistant->id,
+            'uploaded_by' => Auth::id(),
         ]);
 
-        // Notify students about new content
-        $students = $group->studentUsers()->filter(); // make sure no null
+        $students = $group->studentUsers()->filter();
+
         $this->notificationService->send(
             $students,
             NotificationTypeEnum::content,
             'New Content Available',
-            "A new {$content->type} has been added: {$content->title}",
+            "A new {$content->type->value} has been added: {$content->title}",
             $content
         );
 
-        //  Notify students about deadline (if any)
         if ($content->deadline) {
             $this->notificationService->send(
                 $students,
@@ -101,22 +110,29 @@ class ContentController extends Controller
             ->with('success', 'Content added successfully');
     }
 
-    // Show single content
+    // Show
     public function show(Group $group, Content $content)
     {
+        $this->authorizeGroup($group);
+
         return view('assistant.contents.show', compact('group', 'content'));
     }
 
-    // Edit content form
+    // Edit
     public function edit(Group $group, Content $content)
     {
+        $this->authorizeGroup($group);
+
         $types = ContentTypeEnum::cases();
+
         return view('assistant.contents.edit', compact('group', 'content', 'types'));
     }
 
-    // Update content
+    // Update
     public function update(Request $request, Group $group, Content $content)
     {
+        $this->authorizeGroup($group);
+
         $request->validate([
             'title'     => 'required|string|max:255',
             'type'      => 'required|in:Lesson,Assignment,Exam',
@@ -141,9 +157,9 @@ class ContentController extends Controller
             'deadline'  => $deadline,
         ]);
 
-        //  Notify students if deadline changed
         if ($oldDeadline !== $deadline) {
             $students = $group->studentUsers()->filter();
+
             $this->notificationService->send(
                 $students,
                 NotificationTypeEnum::deadline,
@@ -158,9 +174,11 @@ class ContentController extends Controller
             ->with('success', 'Content updated successfully');
     }
 
-    // Delete content
+    // Delete
     public function destroy(Group $group, Content $content)
     {
+        $this->authorizeGroup($group);
+
         $students = $group->studentUsers()->filter();
 
         $this->notificationService->send(
@@ -176,5 +194,15 @@ class ContentController extends Controller
         return redirect()
             ->route('assistant.groups.contents.index', $group->id)
             ->with('success', 'Content deleted successfully');
+    }
+
+    // Helper function (important)
+    private function authorizeGroup(Group $group): void
+    {
+        $teacherId = $this->getTeacherId();
+
+        if ($group->teacher_id !== $teacherId) {
+            abort(403);
+        }
     }
 }

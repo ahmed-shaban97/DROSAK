@@ -16,7 +16,7 @@ use App\Http\Controllers\Assistant\SubscriptionController;
 use App\Http\Controllers\Assistant\StudentReportsController;
 use App\Http\Controllers\Assistant\StudentAttendanceController;
 
-Route::prefix("assistant")->name("assistant.")->middleware(['auth','role:assistant'])->group(function () {
+Route::prefix("assistant")->name("assistant.")->middleware(['auth','role:assistant,teacher'])->group(function () {
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -50,7 +50,7 @@ Route::post('students/attach', [StudentController::class, 'attachStore'])
 
     // Student Reports
     Route::get('students/{student}/attendance', [StudentReportsController::class, 'attendance'])->name('students.attendance');
-    Route::get('assistant/students/{student}/grades', [StudentReportsController::class, 'grades'])->name('students.grades');
+    Route::get('students/{student}/grades', [StudentReportsController::class, 'grades'])->name('students.grades');
 
     // Contents
     Route::resource('groups.contents', ContentController::class);

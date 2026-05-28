@@ -4,7 +4,6 @@
         <div class="d-flex align-items-center gap-3">
             <a href="#" class="logo d-flex align-items-center text-decoration-none">
                 <span class="fw-bold fs-4 d-none d-lg-inline">D R O S A K</span>
-                <!-- لو حبيت تستخدم أيقونة + نص بدل span -->
                 <!--
                 <img src="{{ asset('front/assets/img/logo.svg') }}" alt="Drosak" class="me-2" style="height: 32px;">
                 <span class="fw-bold fs-4 d-none d-lg-inline">Drosak</span>
@@ -22,122 +21,122 @@
             <ul class="d-flex align-items-center gap-2 gap-lg-3 m-0 p-0 list-unstyled">
 
                 @auth
-                                        @php
-    $notifications = auth()->user()->notifications()->latest()->take(8)->get();
-    $unreadCount = $notifications->where('read_at', null)->count();
-                                        @endphp
+                    @php
+                        $notifications = auth()->user()->notifications()->latest()->take(5)->get();
+                        $unreadCount = $notifications->where('read_at', null)->count();
+                    @endphp
 
-                                        <!-- Notifications -->
-                                        <li class="nav-item position-relative">
-                                            <button class="btn btn-link text-dark position-relative p-2 fs-5 border-0 bg-transparent"
-                                                id="notificationDropdownButton" data-bs-toggle="dropdown" aria-expanded="false"
-                                                aria-label="Notifications">
-                                                <i class="bi bi-bell"></i>
-                                                @if ($unreadCount > 0)
-                                                    <span class="position-absolute badge rounded-pill bg-danger fs-7 px-2 py-0.5"
-                                                        style="
-                                                          top: -2px;
-                                                          right: -9px;
-                                                          min-width: 1.35rem;
-                                                          height: 1.35rem;
-                                                          line-height: .90rem;
-                                                          font-weight: 500;
-                                                          transform: none;
-                                                      "
-                                                        aria-live="polite">
-                                                        {{ $unreadCount > 99 ? '99+' : $unreadCount }}
-                                                    </span>
-                                                @endif
-                                            </button>
+                    <!-- Notifications -->
+                    <li class="nav-item position-relative">
+                        <button class="btn btn-link text-dark position-relative p-2 fs-5 border-0 bg-transparent"
+                            id="notificationDropdownButton" data-bs-toggle="dropdown" aria-expanded="false"
+                            aria-label="Notifications">
+                            <i class="bi bi-bell"></i>
+                            @if ($unreadCount > 0)
+                                <span class="position-absolute badge rounded-pill bg-danger fs-7 px-2 py-0.5"
+                                    style="
+                                                        top: -2px;
+                                                        right: -9px;
+                                                        min-width: 1.35rem;
+                                                        height: 1.35rem;
+                                                        line-height: .90rem;
+                                                        font-weight: 500;
+                                                        transform: none;
+                                                    "
+                                    aria-live="polite">
+                                    {{ $unreadCount > 99 ? '99+' : $unreadCount }}
+                                </span>
+                            @endif
+                        </button>
 
-                                            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2"
-                                                style="width: 340px; max-height: 420px; overflow-y: auto;">
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2"
+                            style="width: 340px; max-height: 420px; overflow-y: auto;">
 
-                                                <li class="dropdown-header bg-light fw-semibold py-3 px-4 border-bottom">
-                                                    Notifications
-                                                    @if ($unreadCount > 0)
-                                                        <small class="float-end text-muted">({{ $unreadCount }} unread)</small>
-                                                    @endif
-                                                </li>
-                    @forelse ($notifications as $notification)
-                        <li class="dropdown-item notification-item {{ !$notification->is_read ? 'unread' : '' }}">
-                            <div class="d-flex gap-3 align-items-start">
-                                <!-- Icon -->
-                                <div class="notif-icon">
-                                    <i class="bi bi-info-circle"></i>
-                                </div>
+                            <li class="dropdown-header bg-light fw-semibold py-3 px-4 border-bottom">
+                                Notifications
+                                @if ($unreadCount > 0)
+                                    <small class="float-end text-muted">({{ $unreadCount }} unread)</small>
+                                @endif
+                            </li>
+                            @forelse ($notifications as $notification)
+                                <li class="dropdown-item notification-item {{ !$notification->is_read ? 'unread' : '' }}">
+                                    <div class="d-flex gap-3 align-items-start">
+                                        <!-- Icon -->
+                                        <div class="notif-icon">
+                                            <i class="bi bi-info-circle"></i>
+                                        </div>
 
-                                <!-- Content -->
-                                <div class="flex-grow-1">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <span class="notif-title">
-                                            {{ $notification->title }}
-                                        </span>
-                                        <small class="text-muted">
-                                            {{ $notification->created_at->diffForHumans() }}
-                                        </small>
+                                        <!-- Content -->
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="notif-title">
+                                                    {{ $notification->title }}
+                                                </span>
+                                                <small class="text-muted">
+                                                    {{ $notification->created_at->diffForHumans() }}
+                                                </small>
+                                            </div>
+
+                                            <div class="notif-message">
+                                                {{ Str::limit($notification->message, 70) }}
+                                            </div>
+                                        </div>
                                     </div>
+                                </li>
+                            @empty
+                                <li class="text-center py-5 text-muted">
+                                    <i class="bi bi-bell-slash fs-1 mb-2 d-block"></i>
+                                    No new notifications
+                                </li>
+                            @endforelse
 
-                                    <div class="notif-message">
-                                        {{ Str::limit($notification->message, 70) }}
-                                    </div>
-                                </div>
+
+                            <li class="p-3 border-top bg-light text-center">
+                                <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-outline-primary w-100">
+                                    View All Notifications
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <!-- Profile -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link d-flex align-items-center gap-2 py-2 px-1 px-lg-2 text-decoration-none"
+                            href="#" data-bs-toggle="dropdown" aria-expanded="false" aria-label="User menu">
+                            <img src="{{ Auth::user()->profile_photo_url ?? asset('front/assets/img/profile-img.jpg') }}"
+                                alt="Profile" class="rounded-circle shadow-sm object-fit-cover" width="38"
+                                height="38" loading="lazy">
+                            <div class="d-none d-md-flex flex-column">
+                                <span class="fw-medium">{{ Auth::user()->name }}</span>
+                                <small class="text-muted" style="font-size: 0.75rem;">
+                                    {{ Auth::user()->role?->label() ?? 'Student' }}
+                                </small>
                             </div>
-                        </li>
-                    @empty
-                        <li class="text-center py-5 text-muted">
-                            <i class="bi bi-bell-slash fs-1 mb-2 d-block"></i>
-                            No new notifications
-                        </li>
-                    @endforelse
+                        </a>
 
-
-                                                <li class="p-3 border-top bg-light text-center">
-                                                    <a href="{{ route('notifications.index') }}" class="btn btn-sm btn-outline-primary w-100">
-                                                        View All Notifications
-                                                    </a>
-                                                </li>
-                                            </ul>
-                                        </li>
-
-                                        <!-- Profile -->
-                                        <li class="nav-item dropdown">
-                                            <a class="nav-link d-flex align-items-center gap-2 py-2 px-1 px-lg-2 text-decoration-none"
-                                                href="#" data-bs-toggle="dropdown" aria-expanded="false" aria-label="User menu">
-                                                <img src="{{ Auth::user()->profile_photo_url ?? asset('front/assets/img/profile-img.jpg') }}"
-                                                    alt="Profile" class="rounded-circle shadow-sm object-fit-cover" width="38"
-                                                    height="38" loading="lazy">
-                                                <div class="d-none d-md-flex flex-column">
-                                                    <span class="fw-medium">{{ Auth::user()->name }}</span>
-                                                    <small class="text-muted" style="font-size: 0.75rem;">
-                                                        {{ Auth::user()->role?->label() ?? 'Student' }}
-                                                    </small>
-                                                </div>
-                                            </a>
-
-                                            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-1">
-                                                <li class="dropdown-header py-3 px-4 bg-light border-bottom">
-                                                    <h6 class="mb-0">{{ Auth::user()->name }}</h6>
-                                                    <small class="text-muted">{{ Auth::user()->email }}</small>
-                                                </li>
-                                                <li>
-                                                    <a class="dropdown-item py-2 px-4" href="{{ route('profile') }}">
-                                                        <i class="bi bi-person me-2"></i> My Profile
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <hr class="dropdown-divider m-0">
-                                                </li>
-                                                <li>
-                                                    <form method="POST" action="{{ route('logout') }}">
-                                                        @csrf
-                                                        <button type="submit" class="dropdown-item py-2 px-4 text-danger">
-                                                            <i class="bi bi-box-arrow-right me-2"></i> Logout
-                                                        </button>
-                                                    </form>
-                                                </li>
-                                            </ul>
-                                        </li>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-1">
+                            <li class="dropdown-header py-3 px-4 bg-light border-bottom">
+                                <h6 class="mb-0">{{ Auth::user()->name }}</h6>
+                                <small class="text-muted">{{ Auth::user()->email }}</small>
+                            </li>
+                            <li>
+                                <a class="dropdown-item py-2 px-4" href="{{ route('profile') }}">
+                                    <i class="bi bi-person me-2"></i> My Profile
+                                </a>
+                            </li>
+                            <li>
+                                <hr class="dropdown-divider m-0">
+                            </li>
+                            <li>
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item py-2 px-4 text-danger">
+                                        <i class="bi bi-box-arrow-right me-2"></i> Logout
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
                 @else
                     <!-- Not logged in -->
                     <li>
@@ -174,47 +173,47 @@
             gap: 0.5rem;
         }
     }
+
     /* Notification Item */
-.notification-item {
-    padding: 12px 16px;
-    transition: background 0.2s ease;
-    border-bottom: 1px solid #f0f0f0;
-}
+    .notification-item {
+        padding: 12px 16px;
+        transition: background 0.2s ease;
+        border-bottom: 1px solid #f0f0f0;
+    }
 
-.notification-item:hover {
-    background: #f8f9fa;
-}
+    .notification-item:hover {
+        background: #f8f9fa;
+    }
 
-/* Unread */
-.notification-item.unread {
-    background: #f5f9ff;
-    border-left: 4px solid #0d6efd;
-}
+    /* Unread */
+    .notification-item.unread {
+        background: #f5f9ff;
+        border-left: 4px solid #0d6efd;
+    }
 
-/* Icon */
-.notif-icon {
-    width: 36px;
-    height: 36px;
-    background: #e9f2ff;
-    color: #0d6efd;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
+    /* Icon */
+    .notif-icon {
+        width: 36px;
+        height: 36px;
+        background: #e9f2ff;
+        color: #0d6efd;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
 
-/* Title */
-.notif-title {
-    font-weight: 600;
-    font-size: 0.9rem;
-}
+    /* Title */
+    .notif-title {
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
 
-/* Message */
-.notif-message {
-    font-size: 0.8rem;
-    color: #6c757d;
-    margin-top: 2px;
-}
-
+    /* Message */
+    .notif-message {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-top: 2px;
+    }
 </style>

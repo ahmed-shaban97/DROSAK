@@ -8,17 +8,21 @@ use App\Models\User;
 use App\Models\Student;
 use App\Enums\UserRoleEnum;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use App\Traits\HasTeacherContext;
 
 class GroupStudentController extends Controller
 {
+    use HasTeacherContext;
+
     /**
      * Show create student form for a specific group
      */
     public function create(Group $group)
     {
+        $this->authorizeGroup($group);
+
         return view('assistant.groups.students.create', compact('group'));
     }
 
@@ -27,6 +31,8 @@ class GroupStudentController extends Controller
      */
     public function store(Request $request, Group $group)
     {
+        $this->authorizeGroup($group);
+
         $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email',
@@ -36,26 +42,33 @@ class GroupStudentController extends Controller
 
         DB::transaction(function () use ($request, $group) {
 
-            //  Create User
             $user = User::create([
                 'name'     => $request->name,
                 'email'    => $request->email,
-                'phone'=> $request->phone,
+                'phone'    => $request->phone,
                 'password' => Hash::make($request->password),
                 'role_id'  => UserRoleEnum::STUDENT->value,
             ]);
 
-            // Create Student
             $student = Student::create([
                 'user_id' => $user->id,
             ]);
 
-            // Attach student to group (pivot)
             $group->students()->attach($student->id);
         });
 
         return redirect()
             ->route('assistant.groups.show', $group->id)
             ->with('success', 'Student created and added to group successfully');
+    }
+
+    /**
+     * Shared authorization helper
+     */
+    private function authorizeGroup(Group $group): void
+    {
+        if ($group->teacher_id !== $this->getTeacherId()) {
+            abort(403);
+        }
     }
 }

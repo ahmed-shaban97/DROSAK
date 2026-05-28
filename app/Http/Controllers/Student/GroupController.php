@@ -35,7 +35,7 @@ class GroupController extends Controller
             'contents',
             'attendances' => function ($q) use ($student) {
                 $q->where('student_id', $student->id)
-                  ->latest('date');
+                    ->latest('date');
             },
         ]);
 

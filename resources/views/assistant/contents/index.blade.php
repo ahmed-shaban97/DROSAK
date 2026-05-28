@@ -111,7 +111,14 @@
                                     <tr class="content-item">
                                         <td class="ps-4 fw-semibold">{{ $loop->iteration }}</td>
                                         <td>{{ $content->title }}</td>
-                                        <td>{{ $content->uploadedBy->user->name ?? 'N/A' }}</td>
+
+                                        <td>
+                                            {{ $content->uploadedBy->name ?? 'N/A' }}
+                                            <span class="badge bg-secondary ms-2">
+                                                {{ $content->uploadedBy->role->name ?? 'N/A' }}
+                                            </span>
+                                        </td>
+
                                         <td class="text-center pe-4">
                                             <a href="{{ route('assistant.groups.contents.show', [$group->id, $content->id]) }}"
                                                 class="btn btn-sm btn-outline-primary me-1">
@@ -163,7 +170,14 @@
                                     <tr class="content-item">
                                         <td class="ps-4 fw-semibold">{{ $loop->iteration }}</td>
                                         <td>{{ $content->title }}</td>
-                                        <td>{{ $content->uploadedBy->user->name ?? 'N/A' }}</td>
+
+                                        <td>
+                                            {{ $content->uploadedBy->name ?? 'N/A' }}
+                                            <span class="badge bg-secondary ms-2">
+                                                {{ $content->uploadedBy->role->name ?? 'N/A' }}
+                                            </span>
+                                        </td>
+
                                         <td class="text-center pe-4">
                                             <a href="{{ route('assistant.grades.index', [$group->id, $content->id]) }}"
                                                 class="btn btn-sm btn-success me-1">
@@ -220,7 +234,14 @@
                                     <tr class="content-item">
                                         <td class="ps-4 fw-semibold">{{ $loop->iteration }}</td>
                                         <td>{{ $content->title }}</td>
-                                        <td>{{ $content->uploadedBy->user->name ?? 'N/A' }}</td>
+
+                                        <td>
+                                            {{ $content->uploadedBy->name ?? 'N/A' }}
+                                            <span class="badge bg-secondary ms-2">
+                                                {{ $content->uploadedBy->role->name ?? 'N/A' }}
+                                            </span>
+                                        </td>
+
                                         <td class="text-center pe-4">
                                             <a href="{{ route('assistant.grades.index', [$group->id, $content->id]) }}"
                                                 class="btn btn-sm btn-success me-1">

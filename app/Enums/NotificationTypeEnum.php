@@ -14,4 +14,6 @@ enum NotificationTypeEnum : int
     case submission = 7;
     case group_added = 8;
     case parent_linked = 9;
+    case schedule = 10;
+
 }

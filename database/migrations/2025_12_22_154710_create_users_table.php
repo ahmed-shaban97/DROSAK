@@ -19,6 +19,7 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->tinyInteger('role')->default(1);
+            $table->softDeletes();
             $table->rememberToken();
             $table->timestamps();
         });

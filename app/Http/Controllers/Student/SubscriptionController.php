@@ -6,7 +6,6 @@ use Carbon\Carbon;
 use App\Enums\PaymentStatusEnum;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
-use App\Enums\SubscriptionStatusEnum;
 
 class SubscriptionController extends Controller
 {
@@ -19,24 +18,19 @@ class SubscriptionController extends Controller
                 'group:id,name',
                 'payments' => function ($query) {
                     $query->latest('payment_date')
-                        ->select('id', 'subscription_id', 'amount', 'payment_date', 'status', 'notes')
-                        ->take(6);
+                        ->select('id', 'subscription_id', 'amount', 'payment_date', 'status', 'notes');
                 }
             ])
             ->latest('start_date')
             ->get();
 
-        $totalPaid = $student->payments()
-            ->where('status', PaymentStatusEnum::paid->value)
-            ->sum('amount');
-
-        $pendingAmount = $student->subscriptions()
-            ->where('status', SubscriptionStatusEnum::active->value)
-            ->sum('price') - $totalPaid;
-
-        $activeCount = $subscriptions->where('status', SubscriptionStatusEnum::active)->count();
+        // ✅ Active count (based on end_date)
+        $activeCount = $subscriptions->filter(function ($sub) {
+            return $sub->end_date && $sub->end_date >= now();
+        })->count();
 
         $preparedSubscriptions = $subscriptions->map(function ($subscription) {
+
             $totalPaid = $subscription->payments
                 ->where('status', PaymentStatusEnum::paid->value)
                 ->sum('amount');
@@ -47,7 +41,8 @@ class SubscriptionController extends Controller
                 ? floor(Carbon::now()->diffInDays($subscription->end_date, false))
                 : 0;
 
-            $isActive = $subscription->status === SubscriptionStatusEnum::active;
+            // ✅ يعتمد على التاريخ (مش status)
+            $isActive = $subscription->end_date && $subscription->end_date >= now();
 
             $progress = $subscription->price > 0
                 ? min(100, ($totalPaid / $subscription->price) * 100)
@@ -72,6 +67,14 @@ class SubscriptionController extends Controller
                 'payments'     => $subscription->payments,
             ];
         });
+
+        // ✅ Total Paid (active فقط)
+$totalPaid = $preparedSubscriptions->sum('total_paid');
+
+
+        // ✅ Remaining (active فقط)
+$pendingAmount = $preparedSubscriptions->sum('remaining');
+
 
         return view('student.subscriptions.index', compact(
             'preparedSubscriptions',

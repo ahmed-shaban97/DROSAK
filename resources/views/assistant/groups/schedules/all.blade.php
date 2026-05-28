@@ -41,13 +41,13 @@
             <div class="col-md-4">
                 <div class="card stat-card border-0 shadow-sm text-center p-4">
                     <h6 class="text-muted mb-2">Active Groups</h6>
-                    <h3 class="fw-bold text-primary mb-0">{{ $schedules->pluck('group_id')->unique()->count() }}</h3>
+                    <h3 class="fw-bold text-primary mb-0">{{ $activeGroups }}</h3>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card stat-card border-0 shadow-sm text-center p-4">
                     <h6 class="text-muted mb-2">Different Days</h6>
-                    <h3 class="fw-bold text-info mb-0">{{ $schedules->pluck('day')->unique()->count() }}</h3>
+                    <h3 class="fw-bold text-info mb-0">{{ $differentDays }}</h3>
                 </div>
             </div>
         </div>

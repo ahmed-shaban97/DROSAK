@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Assistant;
 use App\Models\User;
 use App\Models\Grade;
 use App\Models\Group;
-use App\Models\Payment;
 use App\Models\Student;
 use App\Models\Attendance;
 use App\Enums\UserRoleEnum;
@@ -16,21 +15,21 @@ use Illuminate\Support\Facades\DB;
 use App\Enums\NotificationTypeEnum;
 use App\Http\Controllers\Controller;
 use App\Models\AssignmentSubmission;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use App\Services\NotificationService;
+use App\Traits\HasTeacherContext;
 
 class StudentController extends Controller
 {
+    use HasTeacherContext;
+
+    public function __construct(
+        protected NotificationService $notificationService
+    ) {}
+
     public function index()
     {
-        $assistant = Auth::user()->assistant;
-
-        if (!$assistant || !$assistant->teacher_id) {
-            abort(403, 'You are not linked to any teacher.');
-        }
-
-        $teacherId = $assistant->teacher_id;
+        $teacherId = $this->getTeacherId();
 
         $students = Student::query()
             ->whereHas('groups', function ($q) use ($teacherId) {
@@ -52,104 +51,93 @@ class StudentController extends Controller
 
     public function create()
     {
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
 
-        $groups = Group::where('teacher_id', $assistant->teacher_id)
+        $groups = Group::where('teacher_id', $teacherId)
             ->orderBy('name')
             ->get();
 
         return view('assistant.students.create', compact('groups'));
     }
 
-public function store(Request $request)
-{
-    $request->validate([
-        'name'     => 'required|string|max:255',
-        'email'    => 'required|email',
-        'phone'    => 'required|string|max:20|regex:/^[+0-9\s-]{8,20}$/',
-        'password' => 'required|min:6|confirmed',
-        'groups'   => 'required|array|min:1',
-        'groups.*' => 'exists:groups,id',
-    ]);
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email',
+            'phone'    => 'required|string|max:20|regex:/^[+0-9\s-]{8,20}$/',
+            'password' => 'required|min:6',
+            'groups'   => 'required|array|min:1',
+            'groups.*' => 'exists:groups,id',
+        ]);
 
-    $assistant = Auth::user()->assistant;
-    if (!$assistant || !$assistant->teacher_id) {
-        abort(403);
-    }
+        $teacherId = $this->getTeacherId();
 
-    $validGroupIds = Group::where('teacher_id', $assistant->teacher_id)
-        ->whereIn('id', $request->groups)
-        ->pluck('id')
-        ->toArray();
+        $validGroupIds = Group::where('teacher_id', $teacherId)
+            ->whereIn('id', $request->groups)
+            ->pluck('id')
+            ->toArray();
 
-    if (empty($validGroupIds)) {
-        return back()->withErrors(['groups' => 'No valid groups selected.'])->withInput();
-    }
-
-    DB::transaction(function () use ($request, $validGroupIds) {
-
-        // 🔥 User (حتى لو soft deleted)
-        $user = User::withTrashed()
-            ->where('email', $request->email)
-            ->first();
-
-        if ($user) {
-            $user->restore();
-            $user->update([
-                'name'  => $request->name,
-                'phone' => $request->phone,
-            ]);
-        } else {
-            $user = User::create([
-                'name'     => $request->name,
-                'email'    => $request->email,
-                'phone'    => $request->phone,
-                'password' => Hash::make($request->password),
-                'role'     => UserRoleEnum::STUDENT->value,
-            ]);
+        if (empty($validGroupIds)) {
+            return back()->withErrors(['groups' => 'No valid groups selected.'])->withInput();
         }
 
-        // 🔥 Student
-        $student = Student::withTrashed()
-            ->where('user_id', $user->id)
-            ->first();
+        DB::transaction(function () use ($request, $validGroupIds) {
 
-        if ($student) {
-            $student->restore();
-        } else {
-            $student = Student::create([
-                'user_id' => $user->id,
-            ]);
-        }
+            $user = User::withTrashed()
+                ->where('email', $request->email)
+                ->first();
 
-        // 🔥 Attach بدون duplicate
-        $student->groups()->syncWithoutDetaching($validGroupIds);
-    });
+            if ($user) {
+                $user->restore();
+                $user->update([
+                    'name'  => $request->name,
+                    'phone' => $request->phone,
+                ]);
+            } else {
+                $user = User::create([
+                    'name'     => $request->name,
+                    'email'    => $request->email,
+                    'phone'    => $request->phone,
+                    'password' => Hash::make($request->password),
+                    'role'     => UserRoleEnum::STUDENT->value,
+                ]);
+            }
 
-    return redirect()
-        ->route('assistant.students.index')
-        ->with('success', 'Student assigned to groups successfully');
-}
+            $student = Student::withTrashed()
+                ->where('user_id', $user->id)
+                ->first();
 
+            if ($student) {
+                $student->restore();
+            } else {
+                $student = Student::create([
+                    'user_id' => $user->id,
+                ]);
+            }
+
+            $student->groups()->syncWithoutDetaching($validGroupIds);
+        });
+
+        return redirect()
+            ->route('assistant.students.index')
+            ->with('success', 'Student assigned to groups successfully');
+    }
 
     public function show($id)
     {
-        $assistant = Auth::user()->assistant;
-
-        if (!$assistant || !$assistant->teacher_id) {
-            abort(403);
-        }
+        $teacherId = $this->getTeacherId();
 
         $student = Student::with([
             'user',
             'parent.user',
-            'groups' => function ($q) use ($assistant) {
-                $q->where('teacher_id', $assistant->teacher_id)
+            'groups' => function ($q) use ($teacherId) {
+                $q->where('teacher_id', $teacherId)
                     ->select('groups.id', 'groups.name');
             }
         ])
-            ->whereHas('groups', function ($q) use ($assistant) {
-                $q->where('teacher_id', $assistant->teacher_id);
+            ->whereHas('groups', function ($q) use ($teacherId) {
+                $q->where('teacher_id', $teacherId);
             })
             ->findOrFail($id);
 
@@ -158,16 +146,15 @@ public function store(Request $request)
 
     public function edit($id)
     {
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
 
         $student = Student::with('user', 'groups')->findOrFail($id);
 
-        // التأكد إن الطالب ده في جروب من جروبات المدرس
-        if (!$student->groups()->where('teacher_id', $assistant->teacher_id)->exists()) {
-            abort(403, 'Student not found in your assigned groups.');
+        if (!$student->groups()->where('teacher_id', $teacherId)->exists()) {
+            abort(403);
         }
 
-        $groups = Group::where('teacher_id', $assistant->teacher_id)
+        $groups = Group::where('teacher_id', $teacherId)
             ->orderBy('name')
             ->get();
 
@@ -183,16 +170,15 @@ public function store(Request $request)
             'groups.*' => 'exists:groups,id',
         ]);
 
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
 
         $student = Student::with('user')->findOrFail($id);
 
-        // التأكد من صلاحية الطالب
-        if (!$student->groups()->where('teacher_id', $assistant->teacher_id)->exists()) {
+        if (!$student->groups()->where('teacher_id', $teacherId)->exists()) {
             abort(403);
         }
 
-        $validGroupIds = Group::where('teacher_id', $assistant->teacher_id)
+        $validGroupIds = Group::where('teacher_id', $teacherId)
             ->whereIn('id', $request->groups)
             ->pluck('id')
             ->toArray();
@@ -212,56 +198,47 @@ public function store(Request $request)
             ->with('success', 'Student updated successfully');
     }
 
-public function destroy($id)
-{
-    $assistant = Auth::user()->assistant;
+    public function destroy($id)
+    {
+        $teacherId = $this->getTeacherId();
 
-    $student = Student::with('groups')->findOrFail($id);
+        $student = Student::with('groups')->findOrFail($id);
 
-    $groupIds = $student->groups()
-        ->where('teacher_id', $assistant->teacher_id)
-        ->pluck('groups.id')
-        ->toArray();
+        $groupIds = $student->groups()
+            ->where('teacher_id', $teacherId)
+            ->pluck('groups.id')
+            ->toArray();
 
-    if (empty($groupIds)) {
-        return back()->withErrors(['error' => 'No groups found to detach from your teacher.']);
+        if (empty($groupIds)) {
+            return back()->withErrors(['error' => 'No groups found to detach from your teacher.']);
+        }
+
+        $student->groups()->detach($groupIds);
+
+        Attendance::where('student_id', $student->id)
+            ->whereIn('group_id', $groupIds)
+            ->delete();
+
+        Grade::where('student_id', $student->id)
+            ->whereIn('group_id', $groupIds)
+            ->delete();
+
+        AssignmentSubmission::where('student_id', $student->id)
+            ->whereHas('content', function ($query) use ($groupIds) {
+                $query->whereIn('group_id', $groupIds);
+            })
+            ->delete();
+
+        Subscription::where('student_id', $student->id)
+            ->whereIn('group_id', $groupIds)
+            ->delete();
+
+        return back()->with('success', 'Student successfully removed from your groups.');
     }
 
-    // 1. Detach الطالب من الجروبات
-    $student->groups()->detach($groupIds);
-
-    // 2. Soft Delete البيانات غير المالية
-    Attendance::where('student_id', $student->id)
-        ->whereIn('group_id', $groupIds)
-        ->delete();
-
-    Grade::where('student_id', $student->id)
-        ->whereIn('group_id', $groupIds)
-        ->delete();
-
-    AssignmentSubmission::where('student_id', $student->id)
-        ->whereHas('content', function ($query) use ($groupIds) {
-            $query->whereIn('group_id', $groupIds);
-        })
-        ->delete();
-
-    // 3. Soft Delete الاشتراكات
-    Subscription::where('student_id', $student->id)
-        ->whereIn('group_id', $groupIds)
-        ->delete();
-
-    // 4. Payments ❌ لا تلمسها
-    // لأنها سجل مالي دائم
-
-    return back()->with(
-        'success',
-        'Student successfully removed from your groups. Financial records preserved.'
-    );
-}
     public function createParent()
     {
-        $assistant = Auth::user()->assistant;
-        $teacherId = $assistant->teacher_id;
+        $teacherId = $this->getTeacherId();
 
         $students = Student::whereHas('groups', function ($q) use ($teacherId) {
             $q->where('teacher_id', $teacherId);
@@ -283,15 +260,13 @@ public function destroy($id)
             'student_id' => 'required|exists:students,id',
         ]);
 
-        $assistant   = Auth::user()->assistant;
-        $teacherId   = $assistant->teacher_id;
+        $teacherId = $this->getTeacherId();
 
-        $student = Student::whereHas('groups', fn($q) => $q->where('teacher_id', $teacherId))
-            ->findOrFail($request->student_id);
+        $student = Student::whereHas('groups', fn($q) =>
+            $q->where('teacher_id', $teacherId)
+        )->findOrFail($request->student_id);
 
-        $notificationService = new NotificationService();
-
-        DB::transaction(function () use ($request, $student, $notificationService) {
+        DB::transaction(function () use ($request, $student) {
 
             $parentUser = User::create([
                 'name'     => $request->name,
@@ -308,7 +283,7 @@ public function destroy($id)
             $student->parent()->associate($parent);
             $student->save();
 
-            $notificationService->send(
+            $this->notificationService->send(
                 $student->user,
                 NotificationTypeEnum::parent_linked,
                 'Parent Account Linked',
@@ -338,82 +313,75 @@ public function destroy($id)
 
     public function attachForm()
     {
-        $assistant = Auth::user()->assistant;
+        $teacherId = $this->getTeacherId();
 
-        $groups = Group::where('teacher_id', $assistant->teacher_id)->get();
+        $groups = Group::where('teacher_id', $teacherId)->get();
 
         $students = Student::with('user')
+            ->whereHas('groups', fn($q) => $q->where('teacher_id', $teacherId))
             ->get()
-            ->sortBy(function ($student) {
-                return $student->user->name;
-            });
+            ->sortBy(fn($s) => $s->user->name);
 
-        $teacherName = $assistant->teacher->user->name ?? 'No Teacher Assigned';
+        $teacherName = $this->getTeacher()->user->name ?? 'No Teacher Assigned';
 
         return view('assistant.students.attach', compact('students', 'groups', 'teacherName'));
     }
 
-public function attachStore(Request $request)
-{
-    $request->validate([
-        'student_id'  => 'required|exists:students,id',
-        'group_ids'   => 'required|array|min:1',
-        'group_ids.*' => 'exists:groups,id',
-    ]);
+    public function attachStore(Request $request)
+    {
+        $request->validate([
+            'student_id'  => 'required|exists:students,id',
+            'group_ids'   => 'required|array|min:1',
+            'group_ids.*' => 'exists:groups,id',
+        ]);
 
-    $assistant = Auth::user()->assistant;
-    $teacherId = $assistant->teacher_id;
+        $teacherId = $this->getTeacherId();
 
-    $student = Student::with('user')->findOrFail($request->student_id);
+        $student = Student::with('user')->findOrFail($request->student_id);
 
-    $groups = Group::where('teacher_id', $teacherId)
-        ->whereIn('id', $request->group_ids)
-        ->get();
+        $groups = Group::where('teacher_id', $teacherId)
+            ->whereIn('id', $request->group_ids)
+            ->get();
 
-    foreach ($groups as $group) {
-        // Restore Subscriptions
-        Subscription::withTrashed()
-            ->where('student_id', $student->id)
-            ->where('group_id', $group->id)
-            ->restore();
+        foreach ($groups as $group) {
 
-        // Restore Attendances
-        Attendance::withTrashed()
-            ->where('student_id', $student->id)
-            ->where('group_id', $group->id)
-            ->restore();
+            Subscription::withTrashed()
+                ->where('student_id', $student->id)
+                ->where('group_id', $group->id)
+                ->restore();
 
-        // Restore Grades
-        Grade::withTrashed()
-            ->where('student_id', $student->id)
-            ->where('group_id', $group->id)
-            ->restore();
+            Attendance::withTrashed()
+                ->where('student_id', $student->id)
+                ->where('group_id', $group->id)
+                ->restore();
 
-        // Restore Assignment Submissions
-        AssignmentSubmission::withTrashed()
-            ->where('student_id', $student->id)
-            ->whereHas('content', function ($q) use ($group) {
-                $q->where('group_id', $group->id);
-            })
-            ->restore();
+            Grade::withTrashed()
+                ->where('student_id', $student->id)
+                ->where('group_id', $group->id)
+                ->restore();
+
+            AssignmentSubmission::withTrashed()
+                ->where('student_id', $student->id)
+                ->whereHas('content', fn($q) =>
+                    $q->where('group_id', $group->id)
+                )
+                ->restore();
+        }
+
+        $student->groups()->syncWithoutDetaching($groups->pluck('id'));
+
+        $groupNames = $groups->pluck('name')->implode(', ');
+
+        $this->notificationService->send(
+            $student->user,
+            NotificationTypeEnum::group_added,
+            'Added to Group(s)',
+            "You have been added to: {$groupNames}",
+            ['group_ids' => $groups->pluck('id')->toArray()]
+        );
+
+        return redirect()
+            ->route('assistant.students.index')
+            ->with('success', 'Student attached successfully');
     }
-
-    $student->groups()->syncWithoutDetaching($groups->pluck('id'));
-
-    // notification
-    $notificationService = new NotificationService();
-    $groupNames = $groups->pluck('name')->implode(', ');
-    $notificationService->send(
-        $student->user,
-        NotificationTypeEnum::group_added,
-        'Added to Group(s)',
-        "You have been added to the following group(s): {$groupNames}",
-        ['group_ids' => $groups->pluck('id')->toArray()]
-    );
-
-    return redirect()
-        ->route('assistant.students.index')
-        ->with('success', 'Student attached to selected groups successfully and old data restored.');
-}
-
 }

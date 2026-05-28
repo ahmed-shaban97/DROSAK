@@ -6,10 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
-
+use Illuminate\Database\Eloquent\SoftDeletes;
 class Student extends Model
 {
-    use HasFactory, LogsActivity;
+    use HasFactory, LogsActivity,SoftDeletes;
 
     protected $fillable = [
         'user_id',
