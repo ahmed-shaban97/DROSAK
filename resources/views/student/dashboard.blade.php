@@ -1,6 +1,6 @@
 @extends('front.layouts.master')
 
-@section('title', 'Student Dashboard')
+@section('title', 'Dashboard')
 
 @section('styles')
     <link rel="stylesheet" href="{{ asset('css/assistantDashboard.css?v=' . time()) }}">
@@ -8,28 +8,59 @@
 
 @section('content')
 
+@if(($isParent ?? false) && $students->isEmpty())
+
+    <div class="pagetitle mb-5">
+        <h1 class="fw-bold">Welcome</h1>
+        <p class="text-muted fs-5">No students linked to your account yet</p>
+    </div>
+
+@elseif(!$selectedStudent)
+
+    <div class="pagetitle mb-5">
+        <h1 class="fw-bold">Welcome</h1>
+        <p class="text-muted fs-5">No data to show yet</p>
+    </div>
+
+@else
+
     @php
-        $totalDays = $presentCount + $absentCount;
-        // Attendance %
-        $totalDays = $presentCount + $absentCount;
-        $attendancePercent = $totalDays > 0 ? round(($presentCount / $totalDays) * 100) : 0;
+    $totalDays = $presentCount + $absentCount;
+    $attendancePercent = $totalDays > 0 ? round(($presentCount / $totalDays) * 100) : 0;
 
-        // Completed assignments color
-        if ($completionPercent >= 70) {
-            $completionColor = 'success';
-        } elseif ($completionPercent >= 40) {
-            $completionColor = 'warning';
-        } else {
-            $completionColor = 'danger';
-        }
-
+    if ($completionPercent >= 70) {
+        $completionColor = 'success';
+    } elseif ($completionPercent >= 40) {
+        $completionColor = 'warning';
+    } else {
+        $completionColor = 'danger';
+    }
     @endphp
 
     <!-- Page Title -->
     <div class="pagetitle mb-5">
         <h1 class="fw-bold">Welcome</h1>
-        <p class="text-muted fs-5">Here’s a quick overview of your progress</p>
+        <p class="text-muted fs-5">
+            @if($isParent ?? false)
+                Here’s a quick overview of {{ $selectedStudent->user->name }}'s progress
+            @else
+                Here’s a quick overview of your progress
+            @endif
+        </p>
     </div>
+
+    {{-- Student Switcher (parent with more than one child) --}}
+    @if(($isParent ?? false) && $students->count() > 1)
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            @foreach($students as $student)
+                <a href="{{ route('parent.dashboard', ['student_id' => $student->id]) }}"
+                    class="btn btn-sm {{ $selectedStudent->id == $student->id ? 'btn-primary' : 'btn-outline-secondary' }} rounded-pill px-3">
+                    <i class="bi bi-person-circle me-1"></i>
+                    {{ $student->user->name }}
+                </a>
+            @endforeach
+        </div>
+    @endif
 
     <section class="section dashboard">
         <div class="row g-4">
@@ -79,7 +110,6 @@
                     </div>
                 </div>
             </div>
-
 
             <!-- Completed Assignments -->
             <div class="col-md-3">
@@ -193,15 +223,15 @@
                     <div class="card-body p-4">
                         @forelse($recentGrades as $grade)
                             @php
-                                $score = $grade->score;
-                                $color =
-                                    $score >= 7
-                                        ? 'success'
-                                        : ($score >= 5
-                                            ? 'primary'
-                                            : ($score >= 3
-                                                ? 'warning'
-                                                : 'danger'));
+        $score = $grade->score;
+        $color =
+            $score >= 7
+            ? 'success'
+            : ($score >= 5
+                ? 'primary'
+                : ($score >= 3
+                    ? 'warning'
+                    : 'danger'));
                             @endphp
 
                             <div
@@ -225,5 +255,7 @@
 
         </div>
     </section>
+
+@endif
 
 @endsection

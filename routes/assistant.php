@@ -37,6 +37,13 @@ Route::prefix("assistant")->name("assistant.")->middleware(['auth','role:assista
 
 Route::post('students/attach', [StudentController::class, 'attachStore'])
     ->name('students.attach.store');
+    
+// Attach existing parent to student
+Route::get('students/attach-parent', [StudentController::class, 'attachParentForm'])
+    ->name('students.attach-parent');
+
+Route::post('students/attach-parent', [StudentController::class, 'attachParentStore'])
+    ->name('students.attach-parent.store');
 
     Route::resource('students', StudentController::class);
 

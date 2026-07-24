@@ -96,6 +96,12 @@ $prefix = $role . '.';
                             <i class="bi bi-circle"></i><span>New Parent</span>
                         </a>
                     </li>
+                    <li>
+                        <a href="{{ route('assistant.students.attach-parent') }}">
+                            <i class="bi bi-link-45deg"></i>
+                            <span>Attach Existing Parent</span>
+                        </a>
+                    </li>
                 </ul>
             </li>
 
@@ -155,6 +161,15 @@ $prefix = $role . '.';
 
         @endif
 
+@if ($role === 'parent')
+    <li class="nav-heading">My Learning</li>
+    <li class="nav-item">
+        <a class="nav-link" href="{{ route('parent.subscriptions.index') }}">
+            <i class="bi bi-journal-check"></i>
+            <span>Student Subscriptions</span>
+        </a>
+    </li>
+@endif
         @if ($role === 'student')
             <li class="nav-heading">My Learning</li>
 

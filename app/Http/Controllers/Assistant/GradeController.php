@@ -6,21 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\{Group, Content, Grade, AssignmentSubmission};
 use App\Services\NotificationService;
 use App\Enums\NotificationTypeEnum;
+use App\Http\Requests\StoreGradeRequest;
 use App\Traits\HasTeacherContext;
-use Illuminate\Http\Request;
+
 
 class GradeController extends Controller
 {
     use HasTeacherContext;
-
     public function __construct(
         protected NotificationService $notificationService
     ) {}
 
     public function index(Group $group, Content $content)
     {
-        $this->authorizeGroup($group);
-
+        $this->authorize('view', $group);
+        $this->authorize('view', $content);
         abort_unless(
             in_array($content->type->value, ['Assignment', 'Exam']),
             403
@@ -44,18 +44,13 @@ class GradeController extends Controller
         ));
     }
 
-    public function store(Request $request, Group $group, Content $content)
+    public function store(StoreGradeRequest $request, Group $group, Content $content)
     {
-        $this->authorizeGroup($group);
-
-        if (!is_array($request->scores) || empty($request->scores)) {
-            return back()->withErrors(['scores' => 'No grades provided']);
-        }
-
-        $teacherId = $this->getTeacherId();
+        $this->authorize('view', $group);
+        $this->authorize('view', $content);
+        $teacherId = $this->getTeacher()->id;
 
         foreach ($request->scores as $student_id => $score) {
-
             $grade = Grade::updateOrCreate(
                 [
                     'student_id' => $student_id,
@@ -68,7 +63,13 @@ class GradeController extends Controller
                 ]
             );
 
-            $studentUser = optional($grade->student)->user;
+            $grade->load([
+                'student.user',
+                'student.parent.user',
+            ]);
+
+            // Student notification
+            $studentUser = $grade->student?->user;
 
             if ($studentUser) {
                 $this->notificationService->send(
@@ -76,21 +77,26 @@ class GradeController extends Controller
                     NotificationTypeEnum::grade,
                     'Grade Released',
                     "Your grade for {$content->title} has been recorded: {$score}",
-                    $content  // الزرار يوديه على الـ content في صفحة الجروب
+                    $content
+                );
+            }
+
+            // Parent notification
+            $parentUser = $grade->student?->parent?->user;
+
+            if ($parentUser) {
+                $this->notificationService->send(
+                    $parentUser,
+                    NotificationTypeEnum::grade,
+                    'Grade Released',
+                    "{$grade->student->user->name}'s grade for {$content->title} has been recorded: {$score}",
+                    $content
                 );
             }
         }
 
         return to_route('assistant.groups.contents.index', [
-            'group'   => $group,
-            'content' => $content,
+            'group' => $group,
         ])->with('success', 'Grades saved successfully');
-    }
-
-    private function authorizeGroup(Group $group): void
-    {
-        if ($group->teacher_id !== $this->getTeacherId()) {
-            abort(403);
-        }
     }
 }

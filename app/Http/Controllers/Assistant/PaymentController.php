@@ -9,7 +9,7 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Services\NotificationService;
 use App\Traits\HasTeacherContext;
-use Illuminate\Http\Request;
+use App\Http\Requests\StorePaymentRequest;
 
 class PaymentController extends Controller
 {
@@ -37,14 +37,10 @@ class PaymentController extends Controller
         return view('assistant.payments.index', compact('payments'));
     }
 
+
     public function show(Payment $payment)
     {
-        $teacherId = $this->getTeacherId();
-
-        abort_unless(
-            $payment->group->teacher_id == $teacherId,
-            403
-        );
+        $this->authorize('view', $payment);
 
         $payment->load([
             'student.user',
@@ -55,37 +51,23 @@ class PaymentController extends Controller
         return view('assistant.payments.show', compact('payment'));
     }
 
+
     public function create(Subscription $subscription)
     {
-        $teacherId = $this->getTeacherId();
-
-        abort_unless(
-            $subscription->group->teacher_id == $teacherId,
-            403
-        );
+        $this->authorize('view', $subscription);
 
         return view('assistant.payments.create', compact('subscription'));
     }
 
-    public function store(Request $request)
+
+    public function store(StorePaymentRequest $request)
     {
-        $request->validate([
-            'subscription_id' => 'required|exists:subscriptions,id',
-            'amount'          => 'required|numeric|max:999999',
-            'payment_date'    => 'required|date',
-            'notes'           => 'nullable|string|max:500',
-            'receipt_path'    => 'nullable|string|max:1000',
-        ]);
+        $subscription = Subscription::with([
+            'group.teacher.assistants.user'
+        ])
+            ->findOrFail($request->subscription_id);
 
-        $subscription = Subscription::with('group.teacher.assistants.user')->findOrFail($request->subscription_id);
-
-        $teacherId = $this->getTeacherId();
-
-        abort_unless(
-            $subscription->group->teacher_id == $teacherId,
-            403
-        );
-
+        $this->authorize('view', $subscription);
         $payment = Payment::create([
             'subscription_id' => $subscription->id,
             'student_id'      => $subscription->student_id,
@@ -97,12 +79,19 @@ class PaymentController extends Controller
             'receipt_path'    => $request->receipt_path,
         ]);
 
-        $teacher    = $subscription->group->teacher;
-        $assistants = $teacher->assistants->map(fn($a) => $a->user)->filter();
 
-        $paymentMessage = "A payment of {$payment->amount} EGP has been recorded for {$subscription->group->name}.";
+        $teacher = $subscription->group->teacher;
 
-        // إشعار للطالب
+        $assistants = $teacher->assistants
+            ->map(fn($a) => $a->user)
+            ->filter();
+
+
+        $paymentMessage =
+            "A payment of {$payment->amount} EGP has been recorded for {$subscription->group->name}.";
+
+
+        // Student notification
         $this->notificationService->send(
             $subscription->student->user,
             NotificationTypeEnum::payment,
@@ -111,7 +100,22 @@ class PaymentController extends Controller
             $payment
         );
 
-        // إشعار للمدرس
+
+        // Parent notification
+        $parentUser = optional($subscription->student->parent)->user;
+
+        if ($parentUser) {
+            $this->notificationService->send(
+                $parentUser,
+                NotificationTypeEnum::payment,
+                'Payment Received',
+                "A payment of {$payment->amount} EGP has been recorded for {$subscription->student->user->name} in {$subscription->group->name}.",
+                $payment
+            );
+        }
+
+
+        // Teacher notification
         $this->notificationService->send(
             $teacher->user,
             NotificationTypeEnum::payment,
@@ -120,7 +124,8 @@ class PaymentController extends Controller
             $payment
         );
 
-        // إشعار للأسيستانتس
+
+        // Assistants notification
         $this->notificationService->send(
             $assistants,
             NotificationTypeEnum::payment,
@@ -128,6 +133,7 @@ class PaymentController extends Controller
             $paymentMessage,
             $payment
         );
+
 
         return redirect()
             ->route('assistant.payments.show', $payment)

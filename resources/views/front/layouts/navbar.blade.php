@@ -23,7 +23,7 @@
                 @auth
                     @php
                         $notifications = auth()->user()->notifications()->latest()->take(5)->get();
-                        $unreadCount = $notifications->where('read_at', null)->count();
+                        $unreadCount = auth()->user()->unreadNotifications->count();
                     @endphp
 
                     <!-- Notifications -->

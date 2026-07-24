@@ -8,10 +8,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Content;
 use App\Models\Group;
 use App\Services\NotificationService;
-use App\Traits\HasTeacherContext;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreContentRequest;
+use App\Http\Requests\UpdateContentRequest;
 use Illuminate\Support\Facades\Auth;
+use App\Traits\HasTeacherContext;
 
 class ContentController extends Controller
 {
@@ -36,7 +37,7 @@ class ContentController extends Controller
     // Contents list
     public function index(Group $group)
     {
-        $this->authorizeGroup($group);
+        $this->authorize('view', $group);
 
         $contents = $group->contents()
             ->with('uploadedBy')
@@ -49,7 +50,7 @@ class ContentController extends Controller
     // Create form
     public function create(Group $group)
     {
-        $this->authorizeGroup($group);
+        $this->authorize('view', $group);
 
         $types = ContentTypeEnum::cases();
 
@@ -57,26 +58,14 @@ class ContentController extends Controller
     }
 
     // Store
-    public function store(Request $request, Group $group)
+    public function store(StoreContentRequest $request, Group $group)
     {
-        $this->authorizeGroup($group);
-
-        $teacher = $this->getTeacher();
-
-        $request->validate([
-            'title'     => 'required|string|max:255',
-            'type'      => 'required|in:Lesson,Assignment,Exam',
-            'file_path' => 'required|url',
-            'deadline'  => ['nullable', 'date', function ($attribute, $value, $fail) {
-                if ($value && Carbon::parse($value)->lessThanOrEqualTo(now())) {
-                    $fail('The deadline must be a future date.');
-                }
-            }],
-        ]);
+        $this->authorize('view', $group);
 
         $deadline = in_array($request->type, ['Assignment', 'Exam'])
             ? $request->deadline
             : null;
+
         $content = $group->contents()->create([
             'title'       => $request->title,
             'type'        => $request->type,
@@ -106,14 +95,14 @@ class ContentController extends Controller
         }
 
         return redirect()
-            ->route('assistant.groups.contents.index', $group->id)
+            ->route('assistant.groups.contents.index', $group)
             ->with('success', 'Content added successfully');
     }
 
     // Show
     public function show(Group $group, Content $content)
     {
-        $this->authorizeGroup($group);
+        $this->authorize('view', $content);
 
         return view('assistant.contents.show', compact('group', 'content'));
     }
@@ -121,7 +110,8 @@ class ContentController extends Controller
     // Edit
     public function edit(Group $group, Content $content)
     {
-        $this->authorizeGroup($group);
+        $this->authorize('view', $group);
+        $this->authorize('view', $content);
 
         $types = ContentTypeEnum::cases();
 
@@ -129,23 +119,12 @@ class ContentController extends Controller
     }
 
     // Update
-    public function update(Request $request, Group $group, Content $content)
+    public function update(UpdateContentRequest $request, Group $group, Content $content)
     {
-        $this->authorizeGroup($group);
-
-        $request->validate([
-            'title'     => 'required|string|max:255',
-            'type'      => 'required|in:Lesson,Assignment,Exam',
-            'file_path' => 'required|url',
-            'deadline'  => ['nullable', 'date', function ($attribute, $value, $fail) {
-                if ($value && Carbon::parse($value)->lessThanOrEqualTo(now())) {
-                    $fail('The deadline must be a future date.');
-                }
-            }],
-        ]);
+        $this->authorize('view', $group);
+        $this->authorize('update', $content);
 
         $oldDeadline = $content->deadline;
-
         $deadline = in_array($request->type, ['Assignment', 'Exam'])
             ? $request->deadline
             : null;
@@ -170,14 +149,14 @@ class ContentController extends Controller
         }
 
         return redirect()
-            ->route('assistant.groups.contents.index', $group->id)
+            ->route('assistant.groups.contents.index', $group)
             ->with('success', 'Content updated successfully');
     }
 
     // Delete
     public function destroy(Group $group, Content $content)
     {
-        $this->authorizeGroup($group);
+        $this->authorize('delete', $content);
 
         $students = $group->studentUsers()->filter();
 
@@ -192,17 +171,7 @@ class ContentController extends Controller
         $content->delete();
 
         return redirect()
-            ->route('assistant.groups.contents.index', $group->id)
+            ->route('assistant.groups.contents.index', $group)
             ->with('success', 'Content deleted successfully');
-    }
-
-    // Helper function (important)
-    private function authorizeGroup(Group $group): void
-    {
-        $teacherId = $this->getTeacherId();
-
-        if ($group->teacher_id !== $teacherId) {
-            abort(403);
-        }
     }
 }

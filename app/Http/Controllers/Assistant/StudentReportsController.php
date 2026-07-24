@@ -14,6 +14,8 @@ class StudentReportsController extends Controller
 
     public function attendance(Student $student)
     {
+        $this->authorize('view', $student);
+
         $teacherId = $this->getTeacherId();
 
         $attendances = Attendance::with('group')
@@ -24,14 +26,23 @@ class StudentReportsController extends Controller
             ->orderBy('date', 'desc')
             ->get();
 
-        return view('assistant.students.attendance', compact('student', 'attendances'));
+        return view('assistant.students.attendance', compact(
+            'student',
+            'attendances'
+        ));
     }
+
 
     public function grades(Student $student)
     {
+        $this->authorize('view', $student);
+
         $teacherId = $this->getTeacherId();
 
-        $grades = Grade::with(['content', 'group'])
+        $grades = Grade::with([
+                'content',
+                'group'
+            ])
             ->where('student_id', $student->id)
             ->whereHas('group', function ($q) use ($teacherId) {
                 $q->where('teacher_id', $teacherId);
@@ -39,6 +50,9 @@ class StudentReportsController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        return view('assistant.students.grades', compact('student', 'grades'));
+        return view('assistant.students.grades', compact(
+            'student',
+            'grades'
+        ));
     }
 }

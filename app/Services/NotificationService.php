@@ -16,12 +16,10 @@ class NotificationService
         string $message,
         $notifiable = null
     ) {
-        // لو notifiable مش object يبقى null
         if (!is_object($notifiable)) {
             $notifiable = null;
         }
 
-        // User واحد أو ID
         if ($users instanceof User || is_int($users)) {
             return $this->createNotification(
                 $users instanceof User ? $users->id : $users,

@@ -4,15 +4,16 @@ namespace App\Http\Controllers\Teacher;
 
 use App\Models\User;
 use App\Models\Assistant;
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreAssistantRequest;
+use App\Http\Requests\UpdateAssistantRequest;
 use App\Http\Controllers\Controller;
 use App\Enums\UserRoleEnum;
 use Illuminate\Support\Facades\Hash;
+use App\Traits\HasTeacherContext;
 
 class AssistantController extends Controller
 {
-    use \Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-
+    use HasTeacherContext;
     /**
      * Display a listing of the assistants.
      */
@@ -20,13 +21,13 @@ class AssistantController extends Controller
     {
         $this->authorize('viewAny', Assistant::class);
 
-        $teacher = auth()->user()->teacher;
+        $teacher = $this->getTeacher();
 
         $assistants = $teacher
             ->assistants()
             ->with('user')
             ->latest()
-            ->paginate(5); // استخدم paginate بدل total عشان ما يبقاش فيه error
+            ->paginate(5);
 
         return view('teacher.assistants.index', compact('assistants'));
     }
@@ -44,16 +45,9 @@ class AssistantController extends Controller
     /**
      * Store a newly created assistant in storage.
      */
-    public function store(Request $request)
+    public function store(StoreAssistantRequest $request)
     {
         $this->authorize('create', Assistant::class);
-
-        $request->validate([
-            'name'     => '|string|max:255',
-            'email'    => '|email|unique:users,email',
-            'phone'    => 'nullable|unique:users,phone',
-            'password' => '|confirmed|min:6',
-        ]);
 
         //  create user
         $user = User::create([
@@ -67,7 +61,7 @@ class AssistantController extends Controller
         //  attach assistant to current teacher
         Assistant::create([
             'user_id'    => $user->id,
-            'teacher_id' => auth()->user()->teacher->id,
+            'teacher_id' => $this->getTeacherId(),
         ]);
 
         return redirect()
@@ -90,15 +84,9 @@ class AssistantController extends Controller
     /**
      * Update the specified assistant in storage.
      */
-    public function update(Request $request, Assistant $assistant)
+    public function update(UpdateAssistantRequest $request, Assistant $assistant)
     {
         $this->authorize('update', $assistant);
-
-        $request->validate([
-            'name'  => '|string|max:255',
-            'email' => '|email|unique:users,email,' . $assistant->user_id,
-            'phone' => 'nullable|unique:users,phone,' . $assistant->user_id, // validate phone
-        ]);
 
         $assistant->user->update([
             'name'  => $request->name,

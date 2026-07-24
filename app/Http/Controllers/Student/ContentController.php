@@ -6,7 +6,6 @@ use App\Models\Group;
 use App\Models\Content;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
-use Carbon\Carbon;
 
 class ContentController extends Controller
 {

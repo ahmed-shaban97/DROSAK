@@ -79,7 +79,7 @@ class DashboardController extends Controller
 
         // Revenue This Month (paid payments only)
         $revenueThisMonth = Payment::whereIn('group_id', $groupIds)
-            ->where('status', 1)           // paid فقط
+            ->where('status', 1)           // Only paid
             ->whereMonth('payment_date', now()->month)
             ->whereYear('payment_date', now()->year)
             ->sum('amount');
@@ -91,7 +91,7 @@ class DashboardController extends Controller
 
         // Active Subscriptions
         $activeSubscriptions = Subscription::whereIn('group_id', $groupIds)
-            ->where('status', 1)           // active فقط
+            ->where('status', 1)           // Only active
             ->count();
         return view('teacher.dashboard', compact(
             'groupsCount',

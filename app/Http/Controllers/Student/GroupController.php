@@ -18,7 +18,6 @@ class GroupController extends Controller
         $groups = $student->groups()
             ->with(['teacher.user:id,name', 'schedules'])
             ->get();
-
         return view('student.groups.index', compact('groups'));
     }
 

@@ -5,8 +5,6 @@
 @section('styles')
     <style>
         .group-dropdown {
-            max-height: 340px;
-            overflow-y: auto;
             min-width: 240px;
             font-size: 0.95rem;
         }
@@ -43,7 +41,7 @@
         </div>
     @endif
 
-    <div class="card stat-card border-0 shadow-sm overflow-hidden">
+    <div class="card stat-card border-0 shadow-sm ">
         <div class="card-header bg-light border-0 d-flex justify-content-between align-items-center py-3 px-4">
             <h5 class="mb-0 fw-semibold">
                 <i class="bi bi-people-fill me-2 text-primary"></i>
@@ -198,5 +196,19 @@
                 row.style.display = (name.includes(term) || teacher.includes(term)) ? '' : 'none';
             });
         });
+
+        // Fix: Bootstrap dropdowns get clipped inside a scrollable .table-responsive
+        // wrapper. Temporarily allow overflow while the dropdown is open.
+        const tableResponsive = document.querySelector('.table-responsive');
+        if (tableResponsive) {
+            document.querySelectorAll('#groupsTable .dropdown').forEach(function (dropdown) {
+                dropdown.addEventListener('show.bs.dropdown', function () {
+                    tableResponsive.style.overflow = 'visible';
+                });
+                dropdown.addEventListener('hide.bs.dropdown', function () {
+                    tableResponsive.style.overflow = 'auto';
+                });
+            });
+        }
     </script>
 @endsection

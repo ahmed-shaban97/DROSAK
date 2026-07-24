@@ -6,7 +6,7 @@ use App\Enums\NotificationTypeEnum;
 use App\Models\Group;
 use App\Models\Schedule;
 use App\Services\NotificationService;
-use Illuminate\Http\Request;
+use App\Http\Requests\ScheduleRequest;
 use App\Http\Controllers\Controller;
 use App\Traits\HasTeacherContext;
 use Carbon\Carbon;
@@ -21,9 +21,7 @@ class ScheduleController extends Controller
 
     public function index(Group $group)
     {
-        $teacherId = $this->getTeacherId();
-
-        abort_unless($group->teacher_id == $teacherId, 403);
+        $this->authorize('view', $group);
 
         $schedules = $group->schedules;
 
@@ -32,26 +30,16 @@ class ScheduleController extends Controller
 
     public function create(Group $group)
     {
-        $teacherId = $this->getTeacherId();
+        $this->authorize('view', $group);
 
-        abort_unless($group->teacher_id == $teacherId, 403);
-
-        $groups = Group::where('teacher_id', $teacherId)->get();
+        $groups = $this->getTeacher()->groups()->get();
 
         return view('assistant.groups.schedules.create', compact('group', 'groups'));
     }
 
-    public function store(Request $request, Group $group)
+    public function store(ScheduleRequest $request, Group $group)
     {
-        $teacherId = $this->getTeacherId();
-
-        abort_unless($group->teacher_id == $teacherId, 403);
-
-        $request->validate([
-            'day'      => 'required|string',
-            'start_at' => 'required',
-            'end_at'   => 'required|after:start_at',
-        ]);
+        $this->authorize('view', $group);
 
         $schedule = $group->schedules()->create([
             'day'      => $request->day,
@@ -76,24 +64,14 @@ class ScheduleController extends Controller
 
     public function edit(Group $group, Schedule $schedule)
     {
-        $teacherId = $this->getTeacherId();
-
-        abort_unless($group->teacher_id == $teacherId, 403);
+        $this->authorize('update', $schedule);
 
         return view('assistant.groups.schedules.edit', compact('group', 'schedule'));
     }
 
-    public function update(Request $request, Group $group, Schedule $schedule)
+    public function update(ScheduleRequest $request, Group $group, Schedule $schedule)
     {
-        $teacherId = $this->getTeacherId();
-
-        abort_unless($group->teacher_id == $teacherId, 403);
-
-        $request->validate([
-            'day'      => 'required|string',
-            'start_at' => 'required',
-            'end_at'   => 'required|after:start_at',
-        ]);
+        $this->authorize('update', $schedule);
 
         $schedule->update([
             'day'      => $request->day,
@@ -112,15 +90,13 @@ class ScheduleController extends Controller
         );
 
         return redirect()
-            ->route('assistant.groups.schedules.index', $group->id)
+            ->route('assistant.groups.schedules.index', $group)
             ->with('success', 'Schedule updated successfully');
     }
 
     public function destroy(Group $group, Schedule $schedule)
     {
-        $teacherId = $this->getTeacherId();
-
-        abort_unless($group->teacher_id == $teacherId, 403);
+        $this->authorize('delete', $schedule);
 
         $students = $group->studentUsers()->filter();
 
@@ -141,7 +117,15 @@ class ScheduleController extends Controller
     {
         $teacherId = $this->getTeacherId();
 
-        $weekOrder = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        $weekOrder = [
+            'Saturday',
+            'Sunday',
+            'Monday',
+            'Tuesday',
+            'Wednesday',
+            'Thursday',
+            'Friday'
+        ];
 
         $schedules = Schedule::whereHas('group', function ($q) use ($teacherId) {
                 $q->where('teacher_id', $teacherId);
@@ -170,9 +154,11 @@ class ScheduleController extends Controller
 
         $today = Carbon::now()->format('l');
 
-        $groups = Group::with(['schedules' => function ($q) use ($today) {
-                $q->where('day', $today);
-            }])
+        $groups = Group::with([
+                'schedules' => function ($q) use ($today) {
+                    $q->where('day', $today);
+                }
+            ])
             ->where('teacher_id', $teacherId)
             ->get()
             ->filter(fn($g) => $g->schedules->isNotEmpty());

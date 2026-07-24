@@ -13,6 +13,7 @@ class Student extends Model
 
     protected $fillable = [
         'user_id',
+        'parent_id',
     ];
 
     /*
@@ -25,6 +26,7 @@ class Student extends Model
         return LogOptions::defaults()
             ->logOnly([
                 'user_id',
+                'parent_id',
             ])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs()

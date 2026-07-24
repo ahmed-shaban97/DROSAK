@@ -7,7 +7,8 @@ use App\Models\Group;
 use App\Traits\HasTeacherContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-
+use App\Http\Requests\StoreGroupRequest;
+use App\Http\Requests\UpdateGroupRequest;
 class GroupController extends Controller
 {
     use HasTeacherContext;
@@ -25,20 +26,12 @@ class GroupController extends Controller
 
     public function create()
     {
-        $assistant = Auth::user()->assistant;
-$teacherName = $assistant?->teacher?->user?->name;
+        $teacherName = $this->getTeacher()->user->name;
         return view('assistant.groups.create', compact('teacherName'));
     }
 
-    public function store(Request $request)
+    public function store(StoreGroupRequest $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'schedule.day' => 'nullable|string',
-            'schedule.start_at' => 'nullable',
-            'schedule.end_at' => 'nullable|after:schedule.start_at',
-        ]);
-
         $teacher = $this->getTeacher();
 
         $group = $teacher->groups()->create([
@@ -62,42 +55,34 @@ $teacherName = $assistant?->teacher?->user?->name;
             ->with('success', 'Group created successfully!');
     }
 
-    public function show($id)
+    public function show(Group $group)
     {
-        $teacherId = $this->getTeacherId();
+        $this->authorize('view', $group);
 
-        $group = Group::with('students.user', 'schedules', 'teacher.user')
-            ->where('teacher_id', $teacherId)
-            ->findOrFail($id);
+        $group->load(
+            'students.user',
+            'schedules',
+            'teacher.user:id,name'
+        );
 
         return view('assistant.groups.show', compact('group'));
     }
 
-    public function edit(string $id)
+    public function edit(Group $group)
     {
-        $teacherId = $this->getTeacherId();
+        $this->authorize('update', $group);
 
-        $group = Group::with(['teacher.user:id,name', 'schedules'])
-            ->where('teacher_id', $teacherId)
-            ->findOrFail($id);
+        $group->load([
+            'teacher.user:id,name',
+            'schedules'
+        ]);
 
         return view('assistant.groups.edit', compact('group'));
     }
 
-    public function update(Request $request, string $id)
+    public function update(UpdateGroupRequest $request, Group $group)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'schedule.day' => 'nullable|string',
-            'schedule.start_at' => 'nullable',
-            'schedule.end_at' => 'nullable|after:schedule.start_at',
-        ]);
-
-        $teacherId = $this->getTeacherId();
-
-        $group = Group::where('teacher_id', $teacherId)
-            ->findOrFail($id);
-
+        $this->authorize('update', $group);
         $group->update([
             'name' => $request->name,
         ]);
@@ -119,12 +104,9 @@ $teacherName = $assistant?->teacher?->user?->name;
             ->with('success', 'Group updated successfully!');
     }
 
-    public function destroy(string $id)
+    public function destroy(Group $group)
     {
-        $teacherId = $this->getTeacherId();
-
-        $group = Group::where('teacher_id', $teacherId)
-            ->findOrFail($id);
+        $this->authorize('delete', $group);
 
         $group->delete();
 

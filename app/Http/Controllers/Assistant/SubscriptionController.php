@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Assistant;
 use App\Models\Subscription;
 use App\Models\Student;
 use App\Models\Group;
-use Illuminate\Http\Request;
+use App\Http\Requests\StoreSubscriptionRequest;
+use App\Http\Requests\UpdateSubscriptionRequest;
 use App\Http\Controllers\Controller;
 use App\Enums\SubscriptionStatusEnum;
 use App\Services\NotificationService;
@@ -27,13 +28,17 @@ class SubscriptionController extends Controller
         $groupIds = Group::where('teacher_id', $teacherId)
             ->pluck('id');
 
-        $subscriptions = Subscription::with(['student.user', 'group'])
+        $subscriptions = Subscription::with([
+            'student.user',
+            'group'
+        ])
             ->whereIn('group_id', $groupIds)
             ->latest()
             ->paginate(20);
 
         return view('assistant.subscriptions.index', compact('subscriptions'));
     }
+
 
     public function create()
     {
@@ -44,54 +49,47 @@ class SubscriptionController extends Controller
             ->get();
 
         $studentIds = $groups
-            ->flatMap(fn ($g) => $g->students->pluck('id'))
+            ->flatMap(fn($g) => $g->students->pluck('id'))
             ->unique();
 
         $students = Student::with('user')
             ->whereIn('id', $studentIds)
             ->get();
 
-        return view('assistant.subscriptions.create', compact('students', 'groups'));
+        return view('assistant.subscriptions.create', compact(
+            'students',
+            'groups'
+        ));
     }
 
-    public function store(Request $request)
+
+    public function store(StoreSubscriptionRequest $request)
     {
-        $teacherId = $this->getTeacherId();
 
-        $groupIds = Group::where('teacher_id', $teacherId)
-            ->pluck('id')
-            ->toArray();
-
-        $data = $request->validate([
-            'student_id' => 'required|exists:students,id',
-            'group_id'   => 'required|exists:groups,id',
-            'price'      => 'required|numeric|min:0',
-            'start_date' => 'required|date',
-            'end_date'   => 'required|date|after:start_date',
-        ]);
-
-        if (!in_array($data['group_id'], $groupIds)) {
-            return back()->withErrors([
-                'group_id' => 'You cannot create a subscription for this group.'
-            ])->withInput();
-        }
-
+        $data = $request->validated();
         $group = Group::with('students:id')
             ->findOrFail($data['group_id']);
+        $this->authorize('view', $group);
 
         if (!$group->students->pluck('id')->contains($data['student_id'])) {
-            return back()->withErrors([
-                'student_id' => 'This student is not in the selected group.'
-            ])->withInput();
+            return back()
+                ->withErrors([
+                    'student_id' => 'This student is not in the selected group.'
+                ])
+                ->withInput();
         }
+
 
         $subscription = Subscription::withTrashed()
             ->where('student_id', $data['student_id'])
             ->where('group_id', $data['group_id'])
             ->first();
 
+
         if ($subscription) {
+
             $subscription->restore();
+
             $subscription->update([
                 'price'      => $data['price'],
                 'start_date' => $data['start_date'],
@@ -99,11 +97,13 @@ class SubscriptionController extends Controller
                 'status'     => SubscriptionStatusEnum::active,
             ]);
         } else {
+
             $subscription = Subscription::create([
                 ...$data,
                 'status' => SubscriptionStatusEnum::active,
             ]);
         }
+
 
         $studentUser = optional($subscription->student)->user;
 
@@ -117,26 +117,35 @@ class SubscriptionController extends Controller
             );
         }
 
+
         return redirect()
             ->route('assistant.subscriptions.index')
             ->with('success', 'Subscription saved successfully');
     }
 
+
     public function edit(Subscription $subscription)
     {
+        $this->authorize('view', $subscription);
+
+
         $teacherId = $this->getTeacherId();
+
 
         $groups = Group::where('teacher_id', $teacherId)
             ->with('students')
             ->get();
 
+
         $studentIds = $groups
-            ->flatMap(fn ($g) => $g->students->pluck('id'))
+            ->flatMap(fn($g) => $g->students->pluck('id'))
             ->unique();
+
 
         $students = Student::with('user')
             ->whereIn('id', $studentIds)
             ->get();
+
 
         return view('assistant.subscriptions.edit', compact(
             'subscription',
@@ -145,17 +154,14 @@ class SubscriptionController extends Controller
         ));
     }
 
-    public function update(Request $request, Subscription $subscription)
+
+    public function update(UpdateSubscriptionRequest $request, Subscription $subscription)
     {
-        $data = $request->validate([
-            'price'      => 'required|numeric|min:0',
-            'start_date' => 'required|date',
-            'end_date'   => 'required|date|after:start_date',
-            'status'     => 'required|in:0,1',
-        ]);
+        $this->authorize('update', $subscription);
 
+
+        $data = $request->validated();
         $subscription->update($data);
-
         $studentUser = optional($subscription->student)->user;
 
         if ($studentUser) {
@@ -168,17 +174,16 @@ class SubscriptionController extends Controller
             );
         }
 
+
         return redirect()
             ->route('assistant.subscriptions.index')
             ->with('success', 'Subscription updated successfully');
     }
-
     public function destroy(Subscription $subscription)
     {
+        $this->authorize('delete', $subscription);
         $studentUser = optional($subscription->student)->user;
-
         $groupName = $subscription->group->name;
-
         $subscription->delete();
 
         if ($studentUser) {
@@ -190,6 +195,7 @@ class SubscriptionController extends Controller
                 null
             );
         }
+
 
         return redirect()
             ->route('assistant.subscriptions.index')

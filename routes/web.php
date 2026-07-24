@@ -37,3 +37,4 @@ Route::middleware(['auth', 'role:admin,teacher,assistant'])->group(function () {
 require __DIR__ . '/student.php';
 require __DIR__ . '/assistant.php';
 require __DIR__ . '/teacher.php';
+require __DIR__ . '/parent.php';

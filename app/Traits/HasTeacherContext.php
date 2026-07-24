@@ -3,7 +3,8 @@
 namespace App\Traits;
 
 use Illuminate\Support\Facades\Auth;
-
+use App\Models\Group;
+use App\Models\Content;
 trait HasTeacherContext
 {
     protected function getTeacherId(): int
@@ -54,4 +55,5 @@ trait HasTeacherContext
             ? 'teacher'
             : 'assistant';
     }
+
 }
