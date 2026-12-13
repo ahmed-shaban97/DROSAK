@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\student\DashboardController;
+use App\Http\Controllers\Student\DashboardController;
 use App\Http\Controllers\Student\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 

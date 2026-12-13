@@ -53,7 +53,7 @@ class DashboardController extends Controller
             ->with([
                 'student.user:id,name',
                 'content:id,title',
-                'recordedBy.user:id,name',
+                'recordedBy:id,name',
             ])
             ->latest()
             ->take(6)

@@ -10,7 +10,8 @@
             <h1 class="h3 fw-semibold mb-1">Activity Logs</h1>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-0 small">
-                    <li class="breadcrumb-item"><a href="{{ route(Auth::user()->role->label() . '.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a
+                            href="{{ route(Auth::user()->role->label() . '.dashboard') }}">Dashboard</a></li>
                     <li class="breadcrumb-item active">Activity Logs</li>
                 </ol>
             </nav>
@@ -101,7 +102,7 @@
                                     'login' => 'info',
                                     'restored' => 'primary',
                                 ];
-                                $color = $colors[$activity->description] ?? 'secondary';
+                                $color = $colors[$activity->event] ?? 'secondary';
                             @endphp
 
                             <tr class="activity-row">
@@ -146,55 +147,40 @@
                                 </td>
 
                                 <td class="small">
-                                    @if ($activity->properties && isset($activity->properties['attributes']))
-                                        @php
-                                            $changes = $activity->properties['attributes'] ?? [];
-                                            $old = $activity->properties['old'] ?? [];
-                                            $count = count($changes);
-                                        @endphp
+                                    @php($rows = $changes->rows($activity))
 
-                                        @if ($count > 0)
-                                            <span class="badge bg-primary-subtle text-primary px-2 py-1 me-2">
-                                                {{ $count }} change{{ $count > 1 ? 's' : '' }}
-                                            </span>
+                                    @if (count($rows) > 0)
+                                        <span class="badge bg-primary-subtle text-primary px-2 py-1 me-2">
+                                            {{ count($rows) }} change{{ count($rows) > 1 ? 's' : '' }}
+                                        </span>
 
-                                            <a class="text-primary small text-decoration-none cursor-pointer"
-                                                data-bs-toggle="collapse" href="#changes-{{ $activity->id }}"
-                                                role="button" aria-expanded="false">
-                                                <i class="bi bi-plus-square me-1"></i>Details
-                                            </a>
+                                        <a class="text-primary small text-decoration-none" data-bs-toggle="collapse"
+                                            href="#changes-{{ $activity->id }}" role="button" aria-expanded="false">
+                                            <i class="bi bi-plus-square me-1"></i>Details
+                                        </a>
 
-                                            <div class="collapse mt-3" id="changes-{{ $activity->id }}">
-                                                <div class="bg-light rounded p-3 border">
-                                                    <table class="table table-sm mb-0 small">
-                                                        <thead>
-                                                            <tr class="border-bottom">
-                                                                <th>Field</th>
-                                                                <th class="text-danger">Old</th>
-                                                                <th class="text-success">New</th>
+                                        <div class="collapse mt-3" id="changes-{{ $activity->id }}">
+                                            <div class="bg-light rounded p-3 border">
+                                                <table class="table table-sm mb-0 small">
+                                                    <thead>
+                                                        <tr class="border-bottom">
+                                                            <th>Field</th>
+                                                            <th class="text-danger">Old</th>
+                                                            <th class="text-success">New</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach ($rows as $row)
+                                                            <tr>
+                                                                <td class="fw-medium text-dark">{{ $row['field'] }}</td>
+                                                                <td class="text-danger">{{ $row['old'] }}</td>
+                                                                <td class="text-success">{{ $row['new'] }}</td>
                                                             </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            @foreach ($changes as $field => $newValue)
-                                                                @if (isset($old[$field]) && $old[$field] != $newValue)
-                                                                    <tr>
-                                                                        <td class="fw-medium text-dark">
-                                                                            {{ ucfirst(str_replace('_', ' ', $field)) }}
-                                                                        </td>
-                                                                        <td class="text-danger">{{ $old[$field] ?? '—' }}
-                                                                        </td>
-                                                                        <td class="text-success">{{ $newValue ?? '—' }}
-                                                                        </td>
-                                                                    </tr>
-                                                                @endif
-                                                            @endforeach
-                                                        </tbody>
-                                                    </table>
-                                                </div>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
                                             </div>
-                                        @else
-                                            <span class="text-muted">No changes</span>
-                                        @endif
+                                        </div>
                                     @else
                                         <span class="text-muted fst-italic">—</span>
                                     @endif

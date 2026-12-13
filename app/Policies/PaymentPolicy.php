@@ -36,4 +36,8 @@ class PaymentPolicy
 
         return false;
     }
+    public function refund(User $user, Payment $payment): bool
+    {
+        return $this->ownsPayment($user, $payment);
+    }
 }

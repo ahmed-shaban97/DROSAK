@@ -17,7 +17,7 @@ protected $fillable = [
 'title',
 'file_path',
 'uploaded_by',
-'deadline', // لازم تضيف الحقل هنا
+'deadline',
 ];
 
 protected $casts = [
@@ -42,10 +42,6 @@ public function group()
 return $this->belongsTo(Group::class);
 }
 
-public function submissions()
-{
-return $this->hasMany(AssignmentSubmission::class);
-}
 
 public function uploadedBy()
 {

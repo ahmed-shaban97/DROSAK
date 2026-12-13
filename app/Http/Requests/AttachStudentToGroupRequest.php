@@ -19,14 +19,14 @@ public function rules(): array
         'group_ids.*' => ['exists:groups,id'],
     ];
 }
-    public function messages(): array
-    {
-        return [
-            'student_id.required' => 'Please select a student.',
-            'student_id.exists'   => 'The selected student is invalid.',
-
-            'group_id.required'   => 'Please select a group.',
-            'group_id.exists'     => 'The selected group is invalid.',
-        ];
-    }
+public function messages(): array
+{
+    return [
+        'student_id.required' => 'Please select a student.',
+        'student_id.exists'   => 'The selected student is invalid.',
+        'group_ids.required'  => 'Please select at least one group.',
+        'group_ids.min'       => 'Please select at least one group.',
+        'group_ids.*.exists'  => 'One of the selected groups is invalid.',
+    ];
+}
 }

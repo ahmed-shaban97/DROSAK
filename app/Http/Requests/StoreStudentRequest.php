@@ -15,7 +15,7 @@ class StoreStudentRequest extends FormRequest
     {
         return [
             'name'     => 'required|string|max:255',
-            'email'    => 'required|email',
+            'email'    => 'required|email|max:255',
             'phone'    => 'required|string|max:20|regex:/^[+0-9\s-]{8,20}$/',
             'password' => 'required|min:6',
             'groups'   => 'required|array|min:1',

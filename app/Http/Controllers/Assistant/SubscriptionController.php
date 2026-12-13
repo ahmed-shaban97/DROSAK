@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers\Assistant;
 
-use App\Models\Subscription;
-use App\Models\Student;
-use App\Models\Group;
+use App\Enums\NotificationTypeEnum;
+use App\Enums\SubscriptionStatusEnum;
+use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreSubscriptionRequest;
 use App\Http\Requests\UpdateSubscriptionRequest;
-use App\Http\Controllers\Controller;
-use App\Enums\SubscriptionStatusEnum;
+use App\Models\Group;
+use App\Models\Student;
+use App\Models\Subscription;
 use App\Services\NotificationService;
-use App\Enums\NotificationTypeEnum;
 use App\Traits\HasTeacherContext;
-
+use Illuminate\Http\Request;
 class SubscriptionController extends Controller
 {
     use HasTeacherContext;
@@ -21,23 +21,31 @@ class SubscriptionController extends Controller
         protected NotificationService $notificationService
     ) {}
 
-    public function index()
-    {
-        $teacherId = $this->getTeacherId();
+public function index(Request $request)
+{
+    $teacherId = $this->getTeacherId();
 
-        $groupIds = Group::where('teacher_id', $teacherId)
-            ->pluck('id');
+    $groupIds = Group::where('teacher_id', $teacherId)->pluck('id');
 
-        $subscriptions = Subscription::with([
-            'student.user',
-            'group'
-        ])
-            ->whereIn('group_id', $groupIds)
-            ->latest()
-            ->paginate(20);
+    $base = Subscription::whereIn('group_id', $groupIds);
 
-        return view('assistant.subscriptions.index', compact('subscriptions'));
-    }
+    $dueCount = (clone $base)->owing()->count();
+
+$totalDue = (clone $base)
+    ->selectRaw('COALESCE(SUM(GREATEST(subscriptions.price - ' . Subscription::netPaidSql() . ', 0)), 0) AS total')
+    ->first()?->total ?? 0;
+
+    $subscriptions = Subscription::with(['student.user', 'group'])
+        ->withSum('payments', 'amount')
+        ->withSum('refunds', 'amount')
+        ->whereIn('group_id', $groupIds)
+        ->when($request->boolean('due'), fn ($q) => $q->owing())
+        ->latest()
+        ->paginate(20)
+        ->withQueryString();
+
+    return view('assistant.subscriptions.index', compact('subscriptions', 'dueCount', 'totalDue'));
+}
 
 
     public function create()

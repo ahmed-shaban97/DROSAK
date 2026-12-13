@@ -19,9 +19,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::patch('/notifications/mark-read/{notification}', [NotificationController::class, 'markAsRead'])->name('notifications.markRead');
 });
-Route::get('login', [AuthenticatedSessionController::class, 'create'])
-    ->name('login');
-Route::get('/', [AuthenticatedSessionController::class, 'create'])
+Route::get('/', function () {
+    return redirect()->route('login');
+});
+
+Route::get('/login', [AuthenticatedSessionController::class, 'create'])
     ->name('login');
 Route::post('login', [AuthenticatedSessionController::class, 'store']);
 Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])

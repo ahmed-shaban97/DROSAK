@@ -48,7 +48,7 @@ class GradeController extends Controller
     {
         $this->authorize('view', $group);
         $this->authorize('view', $content);
-        $teacherId = $this->getTeacher()->id;
+
 
         foreach ($request->scores as $student_id => $score) {
             $grade = Grade::updateOrCreate(
@@ -59,7 +59,7 @@ class GradeController extends Controller
                 [
                     'group_id'    => $group->id,
                     'score'       => $score ?? 0,
-                    'recorded_by' => $teacherId,
+                    'recorded_by' => auth()->id(),
                 ]
             );
 

@@ -75,4 +75,17 @@ class Payment extends Model
     {
         return $this->belongsTo(Group::class);
     }
+    public function refunds()
+{
+    return $this->hasMany(Refund::class);
+}
+
+public function getRefundableAmountAttribute(): float
+{
+    $refunded = $this->relationLoaded('refunds')
+        ? $this->refunds->sum('amount')
+        : $this->refunds()->sum('amount');
+
+    return round((float) $this->amount - (float) $refunded, 2);
+}
 }

@@ -23,8 +23,8 @@
 
         <p class="text-muted fs-5">
             {{ $isParent
-        ? 'Track your child subscriptions, payments & remaining balance'
-        : 'Track your active plans, payments & remaining balance' }}
+                ? 'Track your child subscriptions, payments & remaining balance'
+                : 'Track your active plans, payments & remaining balance' }}
         </p>
 
         <nav aria-label="breadcrumb">
@@ -105,7 +105,7 @@
 
         </div>
 
-        @if($preparedSubscriptions->isEmpty())
+        @if ($preparedSubscriptions->isEmpty())
 
             <div class="text-center py-5 my-5 text-muted">
                 <i class="bi bi-wallet2 fs-1 mb-3 d-block opacity-50"></i>
@@ -113,25 +113,20 @@
                 <h5 class="fw-bold">No subscriptions found</h5>
 
                 <p class="lead mb-4">
-                    {{ $isParent
-                ? "This student hasn't subscribed to any group yet."
-                : "You haven't subscribed to any group yet." }}
+                    {{ $isParent ? "This student hasn't subscribed to any group yet." : "You haven't subscribed to any group yet." }}
                 </p>
 
-                @unless($isParent)
+                @unless ($isParent)
                     <a href="{{ route('student.groups.index') }}" class="btn btn-primary btn-lg">
                         <i class="bi bi-plus-circle me-2"></i>
                         Browse & Join Groups
                     </a>
                 @endunless
             </div>
-
         @else
-
             <div class="row g-4">
 
-                @foreach($preparedSubscriptions as $sub)
-
+                @foreach ($preparedSubscriptions as $sub)
                     <div class="col-md-6 col-lg-4">
 
                         <div
@@ -152,9 +147,10 @@
                                         </div>
                                     </div>
 
-                                    <span class="badge bg-{{ $sub->badge_color }} px-3 py-2 d-flex align-items-center gap-1">
+                                    <span
+                                        class="badge bg-{{ $sub->badge_color }} px-3 py-2 d-flex align-items-center gap-1">
 
-                                        @if($sub->is_active)
+                                        @if ($sub->is_active)
                                             <i class="bi bi-check-circle-fill"></i>
                                             Active
                                         @else
@@ -177,7 +173,8 @@
                                     </div>
 
                                     <div class="progress mb-2" style="height:10px;border-radius:5px;">
-                                        <div class="progress-bar bg-{{ $sub->border_color }}" style="width:{{ $sub->progress }}%">
+                                        <div class="progress-bar bg-{{ $sub->border_color }}"
+                                            style="width:{{ $sub->progress }}%">
                                         </div>
                                     </div>
 
@@ -186,6 +183,10 @@
                                         <span class="text-muted">
                                             Remaining:
                                             <strong>{{ number_format($sub->remaining, 2) }} EGP</strong>
+                                            @if ($sub->refunded > 0)
+                                                <span class="d-block">Refunded: {{ number_format($sub->refunded, 2) }}
+                                                    EGP</span>
+                                            @endif
                                         </span>
 
                                         <span
@@ -212,8 +213,7 @@
 
                                 <div class="collapse mt-3" id="payments-{{ $sub->id }}">
 
-                                    @if($sub->payments->isNotEmpty())
-
+                                    @if ($sub->payments->isNotEmpty())
                                         <div class="table-responsive">
 
                                             <table class="table table-sm table-hover mb-0">
@@ -228,8 +228,7 @@
 
                                                 <tbody>
 
-                                                    @foreach($sub->payments->sortByDesc('payment_date') as $payment)
-
+                                                    @foreach ($sub->payments->sortByDesc('payment_date') as $payment)
                                                         <tr>
 
                                                             <td>{{ $payment->payment_date?->format('d M Y') }}</td>
@@ -245,7 +244,6 @@
                                                             </td>
 
                                                         </tr>
-
                                                     @endforeach
 
                                                 </tbody>
@@ -253,16 +251,36 @@
                                             </table>
 
                                         </div>
-
                                     @else
-
                                         <div class="text-center py-4 text-muted">
                                             <i class="bi bi-receipt-cut-off fs-3 mb-2 d-block"></i>
                                             No payments yet for this plan
                                         </div>
-
                                     @endif
+                                    @if ($sub->refunds->isNotEmpty())
+                                        <h6 class="small text-muted fw-semibold mt-3 mb-2">Refunds</h6>
 
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-hover mb-0">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th>Date</th>
+                                                        <th>Amount</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach ($sub->refunds->sortByDesc('refund_date') as $refund)
+                                                        <tr>
+                                                            <td>{{ $refund->refund_date?->format('d M Y') }}</td>
+                                                            <td class="fw-bold text-danger">
+                                                                − {{ number_format($refund->amount, 2) }} EGP
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    @endif
                                 </div>
 
                             </div>
@@ -270,7 +288,6 @@
                         </div>
 
                     </div>
-
                 @endforeach
 
             </div>

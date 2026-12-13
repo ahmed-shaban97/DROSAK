@@ -20,7 +20,7 @@ class AttendanceFactory extends Factory
             'group_id' => Group::factory(),
             'date' => $this->faker->date(),
             'status' => $this->faker->randomElement([AttendanceStatusEnum::present, AttendanceStatusEnum::absent]),
-            'recorded_by' => Assistant::factory(),
+            'recorded_by' => null,
         ];
     }
 }

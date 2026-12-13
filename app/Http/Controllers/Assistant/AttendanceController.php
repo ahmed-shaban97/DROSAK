@@ -12,6 +12,7 @@ use App\Services\NotificationService;
 use App\Enums\NotificationTypeEnum;
 use App\Traits\HasTeacherContext;
 
+
 class AttendanceController extends Controller
 {
     use HasTeacherContext;
@@ -45,7 +46,7 @@ class AttendanceController extends Controller
     {
         $this->authorize('view', $group);
 
-        $teacherId = $this->getTeacherId();
+
         $date = now()->toDateString();
 
         foreach ($request->attendances as $student_id => $status) {
@@ -58,7 +59,7 @@ class AttendanceController extends Controller
                 ],
                 [
                     'status'      => (int) $status,
-                    'recorded_by' => $teacherId,
+                    'recorded_by' => auth()->id(),
                 ]
             );
 
@@ -118,11 +119,10 @@ class AttendanceController extends Controller
         $this->authorize('view', $group);
         $this->authorize('update', $attendance);
 
-        $teacherId = $this->getTeacherId();
 
         $attendance->update([
             'status'      => (int) $request->status,
-            'recorded_by' => $teacherId,
+            'recorded_by' => auth()->id(),
         ]);
 
         $attendance->load([

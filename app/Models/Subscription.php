@@ -72,4 +72,27 @@ class Subscription extends Model
     {
         return $this->hasMany(Payment::class);
     }
+public function refunds()
+{
+    return $this->hasMany(Refund::class);
+}
+
+public function netPaid(): float
+{
+    return round(
+        (float) $this->payments()->sum('amount') - (float) $this->refunds()->sum('amount'),
+        2
+    );
+}
+
+public static function netPaidSql(): string
+{
+    return '(COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.subscription_id = subscriptions.id), 0)
+           - COALESCE((SELECT SUM(r.amount) FROM refunds r WHERE r.subscription_id = subscriptions.id), 0))';
+}
+
+public function scopeOwing($query)
+{
+    return $query->whereRaw('subscriptions.price > ' . self::netPaidSql());
+}
 }

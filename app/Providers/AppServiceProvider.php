@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\Content;
 use App\Models\Grade;
 use App\Models\Group;
+use App\Models\ParentModel;
 use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Student;
@@ -14,6 +15,7 @@ use App\Policies\AttendancePolicy;
 use App\Policies\ContentPolicy;
 use App\Policies\GradePolicy;
 use App\Policies\GroupPolicy;
+use App\Policies\ParentPolicy;
 use App\Policies\PaymentPolicy;
 use App\Policies\SchedulePolicy;
 use App\Policies\StudentPolicy;
@@ -46,7 +48,7 @@ class AppServiceProvider extends ServiceProvider
                 Gate::policy(Payment::class, PaymentPolicy::class);
                 Gate::policy(Subscription::class, SubscriptionPolicy::class);
                 Gate::policy(Student::class, StudentPolicy::class);
-
+                Gate::policy(ParentModel::class, ParentPolicy::class);
 
     }
 }

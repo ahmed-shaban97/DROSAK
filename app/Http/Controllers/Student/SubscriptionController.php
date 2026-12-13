@@ -9,37 +9,37 @@ use Illuminate\Support\Facades\Auth;
 
 class SubscriptionController extends Controller
 {
-protected function getStudent()
-{
-    $user = Auth::user();
+    protected function getStudent()
+    {
+        $user = Auth::user();
 
-    if ($user->student) {
-        return $user->student;
-    }
-
-    if ($user->parent) {
-
-        $studentId = session('selected_student_id');
-
-        $student = $user->parent
-            ->students()
-            ->find($studentId);
-
-        if (!$student) {
-            $student = $user->parent->students()->first();
-
-            abort_if(!$student, 403);
-
-            session([
-                'selected_student_id' => $student->id
-            ]);
+        if ($user->student) {
+            return $user->student;
         }
 
-        return $student;
-    }
+        if ($user->parent) {
 
-    abort(403);
-}
+            $studentId = session('selected_student_id');
+
+            $student = $user->parent
+                ->students()
+                ->find($studentId);
+
+            if (!$student) {
+                $student = $user->parent->students()->first();
+
+                abort_if(!$student, 403);
+
+                session([
+                    'selected_student_id' => $student->id
+                ]);
+            }
+
+            return $student;
+        }
+
+        abort(403);
+    }
 
     public function index()
     {
@@ -58,7 +58,9 @@ protected function getStudent()
                             'status',
                             'notes'
                         );
-                }
+                },
+                'refunds:id,subscription_id,amount,refund_date',
+
             ])
             ->latest('start_date')
             ->get();
@@ -70,9 +72,13 @@ protected function getStudent()
 
         $preparedSubscriptions = $subscriptions->map(function ($subscription) {
 
-            $totalPaid = $subscription->payments
-                ->where('status', PaymentStatusEnum::paid->value)
+            $grossPaid = $subscription->payments
+                ->filter(fn($payment) => $payment->status === PaymentStatusEnum::paid)
                 ->sum('amount');
+
+            $refunded = $subscription->refunds->sum('amount');
+
+            $totalPaid = $grossPaid - $refunded;
 
             $remaining = max($subscription->price - $totalPaid, 0);
 
@@ -106,6 +112,8 @@ protected function getStudent()
                 'border_color' => $borderColor,
                 'badge_color'  => $badgeColor,
                 'payments'     => $subscription->payments,
+                'refunded' => $refunded,
+                'refunds'  => $subscription->refunds,
             ];
         });
 

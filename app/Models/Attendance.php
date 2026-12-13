@@ -58,8 +58,8 @@ class Attendance extends Model
         return $this->belongsTo(Group::class);
     }
 
-    public function assistant()
-    {
-        return $this->belongsTo(Assistant::class, 'recorded_by');
-    }
+public function recorder()
+{
+    return $this->belongsTo(User::class, 'recorded_by');
+}
 }

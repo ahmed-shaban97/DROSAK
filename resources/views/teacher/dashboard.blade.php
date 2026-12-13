@@ -179,15 +179,17 @@
                                                 <div class="d-flex justify-content-between align-items-baseline mb-1">
                                                     <strong
                                                         class="text-dark">{{ $grade->student->user->name ?? 'Student' }}</strong>
-                                                    <small class="text-muted">{{ $grade->created_at->diffForHumans() }}</small>
+                                                    <small
+                                                        class="text-muted">{{ $grade->created_at->diffForHumans() }}</small>
                                                 </div>
                                                 <p class="mb-0 text-muted-emphasis">
                                                     Grade recorded
-                                                    @if($grade->content)
+                                                    @if ($grade->content)
                                                         for <strong>{{ $grade->content->title }}</strong>
                                                     @endif
-                                                    @if($grade->recordedBy)
-                                                        by <strong>{{ $grade->recordedBy->user->name ?? 'Assistant' }}</strong>
+                                                    @if ($grade->recordedBy)
+                                                        by
+                                                        <strong>{{ $grade->recorded_by == auth()->id() ? 'You' : $grade->recordedBy->name }}</strong>
                                                     @endif
                                                 </p>
                                             </div>
@@ -215,7 +217,8 @@
                                                         class="text-muted">{{ $submission->submitted_at->diffForHumans() }}</small>
                                                 </div>
                                                 <p class="mb-0 text-muted-emphasis">
-                                                    Submitted <strong>{{ $submission->content->title ?? 'Assignment' }}</strong>
+                                                    Submitted
+                                                    <strong>{{ $submission->content->title ?? 'Assignment' }}</strong>
                                                 </p>
                                             </div>
                                         </div>
@@ -243,7 +246,7 @@
                                                 </div>
                                                 <p class="mb-0 text-muted-emphasis">
                                                     Paid <strong>{{ number_format($payment->amount, 2) }}</strong>
-                                                    @if($payment->subscription)
+                                                    @if ($payment->subscription)
                                                         <span class="badge bg-warning-subtle text-warning ms-1">
                                                             Sub #{{ $payment->subscription->id }}
                                                         </span>
@@ -310,11 +313,11 @@
         window.attendanceData = {
             present: {{ $presentToday ?? 0 }},
             absent: {{ $absentToday ?? 0 }}
-            };
+        };
 
         window.contentStats = [
-                {{ $contentStats['Lesson'] ?? 0 }},
-                {{ $contentStats['Assignment'] ?? 0 }},
+            {{ $contentStats['Lesson'] ?? 0 }},
+            {{ $contentStats['Assignment'] ?? 0 }},
             {{ $contentStats['Exam'] ?? 0 }}
         ];
     </script>

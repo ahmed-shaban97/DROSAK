@@ -114,7 +114,7 @@ class DatabaseSeeder extends Seeder
                             'recorded_by' => $assistants
                                 ->where('teacher_id', $group->teacher_id)
                                 ->random()
-                                ->id,
+                                ->user_id,
                         ]);
                     }
                 }
@@ -178,7 +178,7 @@ foreach ($students as $student) {
                     'recorded_by' => $assistants
                         ->where('teacher_id', $group->teacher_id)
                         ->random()
-                        ->id
+                        ->user_id,
                 ]
             );
         }

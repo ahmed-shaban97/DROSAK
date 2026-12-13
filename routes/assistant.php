@@ -1,20 +1,21 @@
 <?php
 
-use GuzzleHttp\Middleware;
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Assistant\ActivityLogController;
+use App\Http\Controllers\Assistant\AttendanceController;
+use App\Http\Controllers\Assistant\ContentController;
+use App\Http\Controllers\Assistant\DashboardController;
 use App\Http\Controllers\Assistant\GradeController;
 use App\Http\Controllers\Assistant\GroupController;
-use App\Http\Controllers\Assistant\ContentController;
-use App\Http\Controllers\Assistant\PaymentController;
-use App\Http\Controllers\Assistant\StudentController;
-use App\Http\Controllers\Assistant\ScheduleController;
-use App\Http\Controllers\Assistant\DashboardController;
-use App\Http\Controllers\Assistant\AttendanceController;
-use App\Http\Controllers\Assistant\ActivityLogController;
 use App\Http\Controllers\Assistant\GroupStudentController;
-use App\Http\Controllers\Assistant\SubscriptionController;
-use App\Http\Controllers\Assistant\StudentReportsController;
+use App\Http\Controllers\Assistant\PaymentController;
+use App\Http\Controllers\Assistant\RefundController;
+use App\Http\Controllers\Assistant\ScheduleController;
 use App\Http\Controllers\Assistant\StudentAttendanceController;
+use App\Http\Controllers\Assistant\StudentController;
+use App\Http\Controllers\Assistant\StudentReportsController;
+use App\Http\Controllers\Assistant\SubscriptionController;
+use GuzzleHttp\Middleware;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix("assistant")->name("assistant.")->middleware(['auth','role:assistant,teacher'])->group(function () {
 
@@ -37,7 +38,7 @@ Route::prefix("assistant")->name("assistant.")->middleware(['auth','role:assista
 
 Route::post('students/attach', [StudentController::class, 'attachStore'])
     ->name('students.attach.store');
-    
+
 // Attach existing parent to student
 Route::get('students/attach-parent', [StudentController::class, 'attachParentForm'])
     ->name('students.attach-parent');
@@ -76,6 +77,8 @@ Route::post('students/attach-parent', [StudentController::class, 'attachParentSt
     Route::get('create/{subscription?}', [PaymentController::class, 'create'])->name('create');
     Route::post('/', [PaymentController::class, 'store'])->name('store');
     Route::get('{payment}', [PaymentController::class, 'show'])->name('show');
+    Route::get('{payment}/refund', [RefundController::class, 'create'])->name('refund.create');
+Route::post('{payment}/refund', [RefundController::class, 'store'])->name('refund.store');
 });
     // Parents for Assistant
 Route::get('parents/create', [StudentController::class, 'createParent'])->name('parents.create');

@@ -63,10 +63,10 @@ class Grade extends Model
         return $this->belongsTo(Content::class);
     }
 
-    public function recordedBy()
-    {
-        return $this->belongsTo(Assistant::class, 'recorded_by');
-    }
+public function recordedBy()
+{
+    return $this->belongsTo(User::class, 'recorded_by');
+}
 
     public function updatedBy()
     {
